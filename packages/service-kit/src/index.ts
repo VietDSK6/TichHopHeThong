@@ -1,4 +1,5 @@
-export type { Express, Request, Response } from 'express';
+export type { Express, NextFunction, Request, Response } from 'express';
+export { static as serveStatic } from 'express';
 export * from './consumer-service.ts';
 export * from './env.ts';
 export * from './http.ts';

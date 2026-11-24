@@ -157,4 +157,30 @@ describe('MonitoringStore', () => {
     expect(analytics).toContain(',analytics,not_observed,,,,,');
     expect(finance).toContain('"a ""quoted"", reason"');
   });
+
+  it('searches events by ID, publish state and outcome completeness', () => {
+    const store = new MonitoringStore(':memory:');
+    const run = newRun();
+    const done = publication(run.runId);
+    const open = { ...publication(run.runId), changeSeq: 2, state: 'unknown' as const };
+    store.upsertPublications([done, open]);
+    store.upsertOutcomes('finance', [outcome(run.runId, done.event.eventId)]);
+    const find = (change: object) =>
+      store
+        .searchEvents(
+          run.runId,
+          { search: '', state: null, outcome: null, expected: 1, ...change },
+          0,
+          10,
+        )
+        .items.map((item) => item['eventId']);
+    expect(find({})).toHaveLength(2);
+    expect(find({ state: 'unknown' })).toEqual([open.event.eventId]);
+    expect(find({ outcome: 'missing' })).toEqual([open.event.eventId]);
+    expect(find({ outcome: 'complete' })).toEqual([done.event.eventId]);
+    expect(find({ search: done.event.eventId.slice(0, 13).toUpperCase() })).toEqual([
+      done.event.eventId,
+    ]);
+    expect(find({ search: '%' })).toEqual([]);
+  });
 });

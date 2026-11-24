@@ -10,7 +10,7 @@ Date: 2026-11-24. Status: accepted (implementation plan approved).
 | 4 | demo-api serves the built dashboard | No nginx and no CORS | docs/06 allows a static port |
 | 5 | Classic durable queues | Single node; easiest to explain. Quorum redelivery limits would complicate the fault demos | New detail |
 | 6 | Plain `amqplib.connect` plus our reconnect supervisor | An ACK must use the channel that delivered the message; this keeps the rule visible | New detail |
-| 7 | Tailwind and fixed SVG, no shadcn/React Flow | Fewer dependencies, fixed topology | docs/06 and docs/08 mark them optional |
+| 7 | (Superseded by ADR 0003) Tailwind and fixed SVG, no shadcn/React Flow | Fewer dependencies, fixed topology | docs/06 and docs/08 mark them optional |
 | 8 | Run delay travels in AMQP header `x-demo-delay-ms` | docs/05 has no field for it. The header keeps the payload clean and works for any subscriber. Consumers clamp it to 0–1000 | Fills a gap in docs/05 and docs/07 |
 | 9 | Packages: `event-contracts`, `rabbitmq-client`, `service-kit` | `service-kit` covers the proposed `shared-logger`; fixtures belong to Academic | Simplifies docs/06 workspace |
 | 10 | `node:sqlite` instead of a third-party driver | No native build on any teammate's machine | docs/06 leaves the driver open |

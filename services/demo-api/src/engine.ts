@@ -221,6 +221,7 @@ export class RunEngine {
         processingFailures: stages.PROCESSING_FAILED ?? 0,
         acksSent: stages.ACK_SENT ?? 0,
       },
+      lastLogSeq: this.#store.lastLogSeq(runId),
       droppedLogRecords,
       telemetryIncomplete: this.#incomplete.has(runId) || droppedLogRecords > 0,
       timings: this.#timings(run),

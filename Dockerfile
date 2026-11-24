@@ -11,7 +11,16 @@ COPY ${SERVICE_DIR} ${SERVICE_DIR}
 RUN pnpm install --frozen-lockfile
 RUN node scripts/bundle.ts ${SERVICE_DIR}
 
-FROM node:24.22.2-bookworm-slim
+# Only built for the with-dashboard target.
+FROM node:24.22.2-bookworm-slim AS dashboard
+WORKDIR /repo
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/dashboard apps/dashboard
+RUN pnpm install --frozen-lockfile --filter ./apps/dashboard
+RUN pnpm --filter ./apps/dashboard build
+
+FROM node:24.22.2-bookworm-slim AS service
 ARG SERVICE_DIR
 ENV NODE_ENV=production
 WORKDIR /app
@@ -20,3 +29,6 @@ RUN mkdir /data && chown node:node /data
 COPY --from=build /repo/${SERVICE_DIR}/dist/main.cjs /app/main.cjs
 USER node
 CMD ["node", "/app/main.cjs"]
+
+FROM service AS with-dashboard
+COPY --from=dashboard /repo/apps/dashboard/dist /app/public

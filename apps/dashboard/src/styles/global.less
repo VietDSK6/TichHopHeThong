@@ -1,0 +1,56 @@
+@import 'layout.less';
+@import 'custom-antd.less';
+
+html,
+body,
+#root {
+	height: 100%;
+	text-rendering: optimizeLegibility;
+	-webkit-font-smoothing: antialiased;
+
+	--border-radius: 4px;
+	--cf-border: #e8e8e8;
+	--cf-muted: #595959;
+}
+
+.mono {
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 12px;
+}
+
+.text-muted {
+	color: var(--cf-muted);
+}
+
+/* Screen-reader text; focusable content inside it becomes visible. */
+.visually-hidden:where(:not(:focus-within, :active)) {
+	position: absolute !important;
+	width: 1px !important;
+	height: 1px !important;
+	margin: -1px !important;
+	padding: 0 !important;
+	overflow: hidden !important;
+	border: 0 !important;
+	white-space: nowrap !important;
+	clip-path: inset(50%) !important;
+}
+
+.skip-link {
+	position: fixed;
+	top: 8px;
+	left: 8px;
+	z-index: 2000;
+	padding: 8px 12px;
+	background: #fff;
+	border: 1px solid var(--cf-border);
+	border-radius: var(--border-radius);
+}
+
+:where(a:any-link, button, [tabindex]):focus-visible {
+	outline: 2px solid #256abf;
+	outline-offset: 2px;
+}
+
+figure {
+	margin: 0;
+}

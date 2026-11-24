@@ -21,6 +21,7 @@ x-finance-worker: &finance-worker
   <<: *service
   build:
     context: .
+    target: service
     args: { SERVICE_DIR: services/finance }
   volumes:
     # Shared by the three MQ workers only (one host, one kernel, WAL).
@@ -57,6 +58,7 @@ services:
   topology-init:
     build:
       context: .
+      target: service
       args: { SERVICE_DIR: infrastructure/rabbitmq }
     environment:
       <<: *broker-env
@@ -68,6 +70,7 @@ services:
     <<: *service
     build:
       context: .
+      target: service
       args: { SERVICE_DIR: services/academic }
     environment:
       <<: *broker-env
@@ -92,6 +95,7 @@ services:
     <<: *service
     build:
       context: .
+      target: service
       args: { SERVICE_DIR: services/finance }
     environment:
       <<: *finance-env
@@ -104,6 +108,7 @@ services:
     <<: *service
     build:
       context: .
+      target: service
       args: { SERVICE_DIR: services/notification }
     environment:
       <<: *broker-env
@@ -117,6 +122,7 @@ services:
     <<: *service
     build:
       context: .
+      target: service
       args: { SERVICE_DIR: services/analytics }
     environment:
       <<: *broker-env
@@ -132,6 +138,7 @@ services:
     profiles: [lms]
     build:
       context: .
+      target: service
       args: { SERVICE_DIR: services/lms }
     environment:
       <<: *broker-env
@@ -145,11 +152,13 @@ services:
     <<: *service
     build:
       context: .
+      target: with-dashboard
       args: { SERVICE_DIR: services/demo-api }
     environment:
       DB_PATH: /data/monitoring.db
       ACADEMIC_URL: http://academic:3100
       COMMIT_SHA: ${COMMIT_SHA:-}
+      STATIC_DIR: /app/public
       RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672
       RABBITMQ_USER: ${RABBITMQ_USER:?copy .env.example to .env}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?copy .env.example to .env}

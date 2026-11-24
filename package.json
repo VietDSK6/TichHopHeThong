@@ -10,12 +10,13 @@
   "scripts": {
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && pnpm --filter @campusflow/dashboard typecheck",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "build": "node scripts/bundle.ts --all",
+    "build": "node scripts/bundle.ts --all && pnpm --filter @campusflow/dashboard build",
     "test:clean": "node tests/support/clean.ts",
     "smoke": "node --env-file=.env experiments/smoke.ts",
+    "dev:dashboard": "pnpm --filter @campusflow/dashboard dev",
     "demo": "node --env-file=.env experiments/demo.ts",
     "lms-proof": "node --env-file=.env experiments/lms-proof.ts"
   },
@@ -27,6 +28,7 @@
     "@types/node": "24.19.2",
     "esbuild": "0.28.2",
     "eslint": "10.15.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "prettier": "3.10.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",

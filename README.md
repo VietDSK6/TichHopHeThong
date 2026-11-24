@@ -29,12 +29,12 @@ Xây dựng một web playground sử dụng RabbitMQ thật để minh họa ha
 | `docs/11-ENGINEERING-WORKFLOW.md` | Quy trình code, quality gates, DoD |
 
 ## Quyết định kỹ thuật
-TypeScript monorepo, React/Vite, Express, RabbitMQ/amqplib, SQLite, Docker Compose, SSE, Zod, Vitest. Tất cả dữ liệu sinh viên là giả lập. Không cần cloud hay tài khoản bên ngoài. Không tích hợp LMS thật.
+TypeScript monorepo, React (UmiJS Max + Ant Design 5), Express, RabbitMQ/amqplib, SQLite, Docker Compose, SSE, Zod, Vitest. Tất cả dữ liệu sinh viên là giả lập. Không cần cloud hay tài khoản bên ngoài. Không tích hợp LMS thật.
 
 Các yêu cầu chính thức nằm trong 00-ASSIGNMENT; mọi số lượng test, UI, công nghệ cụ thể và kế hoạch khác là đề xuất thiết kế của nhóm, không phải yêu cầu bổ sung của giảng viên.
 
 ## Trạng thái hiện thực
-Đã có: nền tảng (Phase 1), MQ Lab (Phase 2, T01–T05), Pub/Sub Lab và LMS (Phase 3, T06–T09), kiểm thử độ tin cậy T10–T13, SSE và export. Chưa có: dashboard, benchmark. Các quyết định thiết kế: `docs/decisions/`.
+Đã có: nền tảng (Phase 1), MQ Lab (Phase 2, T01–T05), Pub/Sub Lab và LMS (Phase 3, T06–T09), kiểm thử độ tin cậy T10–T13, SSE, export và dashboard (trừ trang so sánh). Chưa có: benchmark và so sánh (Phase 5). Các quyết định thiết kế: `docs/decisions/`.
 
 ## Cài đặt và chạy
 Yêu cầu: Docker (OrbStack hoặc Docker Desktop), Node 24.15+ (< 25), pnpm 10.28.2.
@@ -45,6 +45,7 @@ pnpm install --frozen-lockfile
 docker compose up --build -d    # toàn bộ stack, trừ LMS
 curl http://127.0.0.1:3000/api/v1/health
 ```
+Dashboard: **http://127.0.0.1:3000** (tiếng Việt/English). Phát triển giao diện: `pnpm dev:dashboard` (cổng 8000, proxy sang API 3000). Dashboard dùng UmiJS Max + antd 5, xem `docs/decisions/0003-dashboard-stack.md`.
 
 Dữ liệu sinh viên/học phần giả lập (250 sinh viên, 12 học phần) được Academic tự seed khi khởi động, không cần lệnh riêng. RabbitMQ Management: http://127.0.0.1:15672 (tài khoản trong `.env`).
 

@@ -496,10 +496,11 @@ describe('reliability on the real broker', () => {
     const first = await read(
       runId,
       null,
-      (m) => logIds(m).length >= 15 && m.some((x) => x.event === 'summary'),
+      (m) =>
+        logIds(m).length >= 15 && ['summary', 'ping'].every((e) => m.some((x) => x.event === e)),
     );
     expect(first.map((m) => m.event)).toEqual(
-      expect.arrayContaining(['log', 'summary', 'metrics', 'service_status']),
+      expect.arrayContaining(['log', 'summary', 'metrics', 'service_status', 'ping']),
     );
     // Snapshots have no ID, so they never move the replay position.
     expect(first.filter((m) => m.event !== 'log').every((m) => m.id === null)).toBe(true);

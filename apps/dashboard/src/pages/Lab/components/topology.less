@@ -1,0 +1,72 @@
+.topology {
+	overflow-x: auto;
+
+	svg {
+		display: block;
+		width: 100%;
+	}
+
+	.node rect {
+		fill: #fff;
+		stroke: #8c8c8c;
+		stroke-width: 1.5;
+	}
+
+	.node .name {
+		font-weight: 600;
+		font-size: 13px;
+		fill: #262626;
+	}
+
+	.node .info {
+		font-size: 12px;
+		fill: #595959;
+	}
+
+	.producer rect {
+		stroke: #256abf;
+	}
+
+	.exchange rect {
+		stroke: #531dab;
+	}
+
+	.queue.backlog rect {
+		fill: #fffbe6;
+		stroke: #d48806;
+	}
+
+	.consumer.consuming rect {
+		stroke: #389e0d;
+	}
+
+	.consumer.paused rect {
+		fill: #fffbe6;
+		stroke: #d48806;
+	}
+
+	.consumer.unreachable rect,
+	.consumer.paused_error rect,
+	.consumer.disconnected rect {
+		fill: #fff1f0;
+		stroke: #cf1322;
+	}
+
+	.consumer.not_started rect {
+		stroke-dasharray: 4 3;
+	}
+
+	.arrow {
+		fill: none;
+		stroke: #8c8c8c;
+		stroke-width: 1.5;
+	}
+
+	.arrow.off {
+		stroke-dasharray: 4 4;
+	}
+
+	marker path {
+		fill: #8c8c8c;
+	}
+}

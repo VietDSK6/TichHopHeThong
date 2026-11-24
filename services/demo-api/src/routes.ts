@@ -3,6 +3,7 @@ import {
   controlRequestSchema,
   labSchema,
   logBatchSchema,
+  publicationStateSchema,
   selectionSchema,
 } from '@campusflow/event-contracts';
 import { errorMessage } from '@campusflow/rabbitmq-client';
@@ -36,6 +37,11 @@ const listQuery = z.object({
 });
 const exportQuery = z.object({ format: z.enum(['json', 'csv']).default('json') });
 const eventsQuery = z.object({
+  /** With offset: numbered pages and filters. Without: cursor pages of everything. */
+  offset: z.coerce.number().int().min(0).optional(),
+  search: z.string().max(64).default(''),
+  state: publicationStateSchema.optional(),
+  outcome: z.enum(['complete', 'missing']).optional(),
   cursor: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
@@ -156,9 +162,19 @@ export function publicRoutes(
 
   app.get(`${base}/runs/:id/events`, (req, res) => {
     const { id } = validate(runParams, req.params);
-    const { cursor, limit } = validate(eventsQuery, req.query);
-    engine.require(id);
-    res.json(store.events(id, cursor, limit));
+    const { cursor, limit, offset, search, state, outcome } = validate(eventsQuery, req.query);
+    const run = engine.require(id);
+    if (offset === undefined) {
+      res.json(store.events(id, cursor, limit));
+      return;
+    }
+    const filter = {
+      search,
+      state: state ?? null,
+      outcome: outcome ?? null,
+      expected: run.destinations.length,
+    };
+    res.json(store.searchEvents(id, filter, offset, limit));
   });
 
   app.get(`${base}/runs/:id/events/:eventId`, async (req, res) => {

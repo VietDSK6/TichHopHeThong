@@ -129,6 +129,16 @@ const toRun = (row: Row): Run => ({
   finishedAt: text(row['finished_at']),
 });
 
+const toEventItem = (row: Row): Row => ({
+  eventId: row['event_id'],
+  publishState: row['state'],
+  publishAttempts: row['attempts'],
+  occurredAt: row['occurred_at'],
+  settledAt: row['settled_at'],
+  error: row['error'],
+  successfulOutcomes: row['outcomes'],
+});
+
 const inList = (n: number): string => Array.from({ length: n }, () => '?').join(', ');
 
 export class MonitoringStore {
@@ -434,6 +444,50 @@ export class MonitoringStore {
     };
   }
 
+  /** Numbered pages with filters, for the event table. */
+  searchEvents(
+    runId: string,
+    filter: {
+      search: string;
+      state: PublicationState | null;
+      outcome: 'complete' | 'missing' | null;
+      expected: number;
+    },
+    offset: number,
+    limit: number,
+  ): { items: Row[]; total: number } {
+    const outcomes = `(SELECT COUNT(*) FROM observed_outcomes o
+      WHERE o.run_id = p.run_id AND o.event_id = p.event_id)`;
+    const where = `p.run_id = ? AND (? IS NULL OR p.state = ?) AND instr(p.event_id, ?) > 0
+      AND (? IS NULL OR (${outcomes} >= ?) = (? = 'complete'))`;
+    const params = [
+      runId,
+      filter.state,
+      filter.state,
+      filter.search.toLowerCase(),
+      filter.outcome,
+      filter.expected,
+      filter.outcome,
+    ];
+    const total = this.#db
+      .prepare(`SELECT COUNT(*) AS n FROM observed_publications p WHERE ${where}`)
+      .get(...params);
+    const rows = this.#db
+      .prepare(
+        `SELECT p.*, ${outcomes} AS outcomes FROM observed_publications p
+         WHERE ${where} ORDER BY p.rowid LIMIT ? OFFSET ?`,
+      )
+      .all(...params, limit, offset);
+    return { items: rows.map(toEventItem), total: Number(total?.['n'] ?? 0) };
+  }
+
+  lastLogSeq(runId: string): number {
+    const row = this.#db
+      .prepare('SELECT MAX(seq) AS seq FROM event_logs WHERE run_id = ?')
+      .get(runId);
+    return Number(row?.['seq'] ?? 0);
+  }
+
   events(runId: string, cursor: number, limit: number): { items: Row[]; next: number } {
     const rows = this.#db
       .prepare(
@@ -445,15 +499,7 @@ export class MonitoringStore {
       )
       .all(runId, cursor, limit);
     return {
-      items: rows.map((row) => ({
-        eventId: row['event_id'],
-        publishState: row['state'],
-        publishAttempts: row['attempts'],
-        occurredAt: row['occurred_at'],
-        settledAt: row['settled_at'],
-        error: row['error'],
-        successfulOutcomes: row['outcomes'],
-      })),
+      items: rows.map(toEventItem),
       next: Number(rows.at(-1)?.['seq'] ?? cursor),
     };
   }

@@ -27,6 +27,8 @@ A desktop-first developer observability tool, not a university admin portal. Cle
 AppShell, LabSelector, RunToolbar, MetricCard, StatusDot, TopologyGraph, QueueNode, ConsumerNode, WorkerDistribution, EventTable, EventInspector, LogTimeline, FaultControls, ComparisonTable, EvidenceExport, EmptyState, StaleBanner. React Flow optional; SVG/CSS simpler for fixed topology. Do not animate packets as if exact live message movement unless animation directly follows observed event logs; label conceptual arrows clearly.
 
 ## Visual tokens
+> Superseded by ADR 0003 (light antd theme, primary #256abf, success #237804, warning #874d00, error #a8071a). The dark palette below is kept as the original proposal.
+
 Dark neutral primary dashboard, optional light theme later. Background #0F172A, panels #172235, borders #334155, text #F1F5F9, muted #94A3B8. Producer/primary #60A5FA; queue/pending #FBBF24; success #4ADE80; failure #F87171; subscriber accent #A78BFA. Use both text/icon and color for state. Font system sans, monospace for IDs/JSON/logs. 8px spacing baseline; 8–12px radius; avoid gratuitous gradients/glows. Use semantic headings and keyboard-focus styles.
 
 ## States and interaction

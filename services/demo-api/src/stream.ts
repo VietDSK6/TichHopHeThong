@@ -5,7 +5,7 @@ import type { MonitoringStore } from './store.ts';
 
 const LOG_INTERVAL_MS = 300;
 const SNAPSHOT_INTERVAL_MS = 1_000;
-const HEARTBEAT_MS = 15_000;
+const PING_INTERVAL_MS = 1_000;
 const MAX_CLIENTS = 50;
 const LOG_PAGE = 500;
 
@@ -85,7 +85,10 @@ export function streamRun(
   const timers = [
     setInterval(sendLogs, LOG_INTERVAL_MS),
     setInterval(() => void sendSnapshots(), SNAPSHOT_INTERVAL_MS),
-    setInterval(() => res.write(': heartbeat\n\n'), HEARTBEAT_MS),
+    // Snapshots are skipped when nothing changed; this tells the client the stream is alive.
+    setInterval(() => {
+      if (writable) send('ping', JSON.stringify({ at: Date.now() }));
+    }, PING_INTERVAL_MS),
   ];
   res.on('close', () => {
     closed = true;

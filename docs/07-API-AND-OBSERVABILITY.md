@@ -13,7 +13,7 @@ Base `/api/v1`; JSON, local only; validate inputs with Zod. API is control/obser
 | POST | /runs/:id/retry-publications | explicit same-ID retry of failed/unknown publishes; 202, or 409 when nothing is retryable or the lab is busy |
 | GET | /runs?lab=mq | run list |
 | GET | /runs/:id | configuration, actual counts, status |
-| GET | /runs/:id/events?cursor=&limit=50 | paginated event summaries |
+| GET | /runs/:id/events?cursor=&limit=50 | paginated event summaries; with `offset`, numbered pages with `search`, `state`, `outcome` filters and `total` |
 | GET | /runs/:id/events/:eventId | payload, attempts, outcomes, logs |
 | GET | /runs/:id/logs?afterSeq=0&limit=100 | ordered log pagination |
 | GET | /runs/:id/stream | SSE events |
@@ -47,7 +47,7 @@ Allowed count 1–1000, delay 0–1000, server-enforced concurrency limit one ac
 Example only; implementation must return actual values. As implemented, attempts/duplicates/rejects/ACKs sit under `observedFromLogs`; the summary also has `expectedByDestination`, `successfulByDestination`, `pendingPublishes`, `telemetryIncomplete`, `timings` and `config` (including `residualAtStart`). Historical logs separate from instantaneous metrics. If broker unavailable, values null/stale, not fabricated zero. Queue counts refer to lab, not guaranteed per-run; UI labels explicitly. No fake per-message exchange routing timestamps. Use management HTTP API to poll queue/binding metrics ~1s during active view; cache and backoff. Actual business outcomes reconciled from local records as described in data contract.
 
 ## SSE
-Server sends `id: <seq>`, `event: log|summary|metrics|service_status`, `data: <json>`. Log seq persists monotonic. On reconnect use Last-Event-ID for log replay, refresh full run summary/metrics; do not assume lossless stream for transient metric snapshots. Heartbeat comments every ~15s, cleanup disconnect listeners. Client deduplicates seq/log ID. Use REST snapshot initial and after connection gaps; stale indicator if updates absent. No need for WebSocket unless justified.
+Server sends `id: <seq>`, `event: log|summary|metrics|service_status`, `data: <json>`. Log seq persists monotonic. On reconnect use Last-Event-ID for log replay, refresh full run summary/metrics; do not assume lossless stream for transient metric snapshots. `event: ping` every ~1s (liveness, independent of whether a snapshot changed), cleanup disconnect listeners. Client deduplicates seq/log ID. Use REST snapshot initial and after connection gaps; stale indicator if updates absent. No need for WebSocket unless justified.
 
 Implementation: each connection reads the log table from its own cursor (`Last-Event-ID`, or `?afterSeq=`), so replay and live have no gap; `summary`, `metrics` and `service_status` are sent only when changed and carry no ID. Senders report log records they had to drop; the summary shows `droppedLogRecords` and sets `telemetryIncomplete`.
 

@@ -7,3 +7,8 @@ dist/
 evidence/
 coverage/
 .DS_Store
+
+# Umi generated files
+.umi/
+.umi-production/
+.umi-test/
