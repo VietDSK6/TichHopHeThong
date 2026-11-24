@@ -1,0 +1,10 @@
+packages:
+  - packages/*
+  - services/*
+  - apps/*
+  - infrastructure/rabbitmq
+
+savePrefix: ''
+# esbuild needs its postinstall to select the platform binary.
+onlyBuiltDependencies:
+  - esbuild

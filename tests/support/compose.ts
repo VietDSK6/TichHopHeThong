@@ -1,0 +1,67 @@
+/**
+ * Integration tests run in their own Compose project (own containers, volumes and ports), so
+ * demo data is never touched. `pnpm test:clean` removes that project and its volumes.
+ */
+import { execFile } from 'node:child_process';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+export const ROOT = join(import.meta.dirname, '../..');
+export const PROJECT = 'campusflow-test';
+
+export const TEST_ENV = {
+  RABBITMQ_USER: 'campusflow-test',
+  RABBITMQ_PASSWORD: 'test-only',
+  AMQP_PORT: '25673',
+  RABBITMQ_MANAGEMENT_PORT: '35672',
+  API_PORT: '13000',
+  PRICE_PER_CREDIT_VND: '500000',
+};
+
+export async function docker(...args: string[]): Promise<string> {
+  const { stdout } = await run('docker', args, { cwd: ROOT, maxBuffer: 32 * 1024 * 1024 });
+  return stdout.trim();
+}
+
+export async function compose(...args: string[]): Promise<string> {
+  const { stdout } = await run('docker', ['compose', '-p', PROJECT, ...args], {
+    cwd: ROOT,
+    env: { ...process.env, ...TEST_ENV },
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  return stdout.trim();
+}
+
+export async function management<T>(path: string): Promise<T> {
+  const { RABBITMQ_USER: user, RABBITMQ_PASSWORD: pass } = TEST_ENV;
+  const response = await fetch(
+    `http://127.0.0.1:${TEST_ENV.RABBITMQ_MANAGEMENT_PORT}/api/${path}`,
+    { headers: { authorization: `Basic ${Buffer.from(`${user}:${pass}`).toString('base64')}` } },
+  );
+  if (!response.ok) throw new Error(`GET ${path} -> ${response.status}`);
+  return (await response.json()) as T;
+}
+
+/** Bounded polling: never a bare sleep as the only assertion. */
+export async function eventually<T>(
+  what: string,
+  probe: () => Promise<T>,
+  accept: (value: T) => boolean,
+  timeoutMs = 30_000,
+): Promise<T> {
+  const deadline = Date.now() + timeoutMs;
+  let last: unknown;
+  while (Date.now() < deadline) {
+    try {
+      const value = await probe();
+      if (accept(value)) return value;
+      last = value;
+    } catch (error) {
+      last = error instanceof Error ? error.message : error;
+    }
+    await sleep(200);
+  }
+  throw new Error(`Timed out waiting for ${what}; last: ${JSON.stringify(last)}`);
+}

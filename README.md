@@ -1,0 +1,68 @@
+# CampusFlow — University Event-driven Integration Lab
+
+Bài tập lớn môn Nhập môn Tích hợp hệ thống, PTIT — Chủ đề 07: Tích hợp theo mô hình Message Queue và Publish/Subscribe.
+
+## Mục tiêu
+Xây dựng một web playground sử dụng RabbitMQ thật để minh họa hai kịch bản độc lập: nhiều Finance Worker cạnh tranh trên một queue, và nhiều ứng dụng nhận bản sao sự kiện `student.enrolled` qua Pub/Sub. Dashboard quan sát dữ liệu thực, không giả lập kết quả tích hợp bằng frontend.
+
+## Cách sử dụng bộ tài liệu
+1. Tạo repository mới `campusflow` (hoặc dùng repo hiện tại nếu đã có).
+2. Chép `CLAUDE.md`, thư mục `docs/` và `INIT-PROMPT.md` vào root. README này là brief khởi tạo; nếu repo đã có README, giữ nguyên và lưu brief dưới tên khác.
+3. Mở Claude Code tại root repository, bật Plan Mode, gửi nội dung `INIT-PROMPT.md`.
+4. Review plan trước khi cho phép triển khai. Ưu tiên hoàn thành core integration trước dashboard.
+5. Chạy từng phase, yêu cầu test và review kết quả trước khi sang phase tiếp theo.
+
+## Reading order
+| File | Nội dung |
+|---|---|
+| `docs/00-ASSIGNMENT.md` | Đề bài, rubric, ma trận truy vết |
+| `docs/01-PRD.md` | Sản phẩm và functional requirements |
+| `docs/02-SCOPE-AND-ROADMAP.md` | MVP, enhanced, milestone, phân công |
+| `docs/03-USER-FLOWS.md` | Luồng sử dụng và trạng thái |
+| `docs/04-BUSINESS-RULES.md` | Quy tắc nghiệp vụ, messaging semantics |
+| `docs/05-DATA-AND-EVENT-CONTRACT.md` | Schema, dữ liệu, event, log |
+| `docs/06-TECH-ARCHITECTURE.md` | Kiến trúc, RabbitMQ, reliability, deployment |
+| `docs/07-API-AND-OBSERVABILITY.md` | API, metrics, event stream |
+| `docs/08-UI-UX.md` | Giao diện và design system |
+| `docs/09-TEST-PLAN.md` | Kiểm thử, acceptance, benchmark |
+| `docs/10-DEMO-AND-REPORT.md` | Kịch bản bảo vệ và sản phẩm nộp |
+| `docs/11-ENGINEERING-WORKFLOW.md` | Quy trình code, quality gates, DoD |
+
+## Quyết định kỹ thuật
+TypeScript monorepo, React/Vite, Express, RabbitMQ/amqplib, SQLite, Docker Compose, SSE, Zod, Vitest. Tất cả dữ liệu sinh viên là giả lập. Không cần cloud hay tài khoản bên ngoài. Không tích hợp LMS thật.
+
+Các yêu cầu chính thức nằm trong 00-ASSIGNMENT; mọi số lượng test, UI, công nghệ cụ thể và kế hoạch khác là đề xuất thiết kế của nhóm, không phải yêu cầu bổ sung của giảng viên.
+
+## Trạng thái hiện thực
+Đã có: nền tảng (Phase 1) và MQ Lab (Phase 2, T01–T05). Chưa có: Pub/Sub và LMS, kiểm thử độ tin cậy T10–T13, dashboard, benchmark. Các quyết định thiết kế: `docs/decisions/`.
+
+## Cài đặt và chạy
+Yêu cầu: Docker (OrbStack hoặc Docker Desktop), Node 24.15+ (< 25), pnpm 10.28.2.
+
+```sh
+cp .env.example .env            # đổi mật khẩu; .env không được commit
+pnpm install --frozen-lockfile
+docker compose up --build -d    # RabbitMQ, topology-init, Academic, 3 Finance Worker, demo-api
+curl http://127.0.0.1:3000/api/v1/health
+```
+
+Dữ liệu sinh viên/học phần giả lập (250 sinh viên, 12 học phần) được Academic tự seed khi khởi động, không cần lệnh riêng. RabbitMQ Management: http://127.0.0.1:15672 (tài khoản trong `.env`).
+
+```sh
+pnpm smoke                                # kiểm tra broker thật trong vhost /smoke riêng
+pnpm demo run mq 100 300                  # 100 sự kiện, delay 300 ms
+pnpm demo status mq
+pnpm demo pause mq finance-worker-2       # dừng nhận, giữ nguyên queue và binding
+pnpm demo resume mq finance-worker-2
+docker compose stop finance-worker-1      # tình huống lỗi qua CLI; start lại để phục hồi
+docker compose logs finance-worker-1
+```
+
+## Kiểm thử
+```sh
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm test:integration    # RabbitMQ thật, project Compose riêng `campusflow-test`
+pnpm test:clean          # xóa project test và volume của nó; không đụng dữ liệu demo
+```
+
+Dừng demo: `docker compose stop`. Xóa toàn bộ dữ liệu demo (không thể hoàn tác): `docker compose down -v`.

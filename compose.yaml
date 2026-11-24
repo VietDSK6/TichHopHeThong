@@ -1,0 +1,115 @@
+name: campusflow
+
+x-broker-env: &broker-env
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: 5672
+  RABBITMQ_USER: ${RABBITMQ_USER:?copy .env.example to .env}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?copy .env.example to .env}
+
+x-service: &service
+  init: true
+  restart: unless-stopped
+  depends_on:
+    topology-init: { condition: service_completed_successfully }
+  healthcheck: &http-health
+    test: node -e "fetch('http://127.0.0.1:3100/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+    interval: 3s
+    timeout: 3s
+    retries: 20
+
+x-finance-worker: &finance-worker
+  <<: *service
+  build:
+    context: .
+    args: { SERVICE_DIR: services/finance }
+  volumes:
+    # Shared by the three MQ workers only (one host, one kernel, WAL).
+    - finance-mq-data:/data
+
+x-finance-env: &finance-env
+  <<: *broker-env
+  MODE: worker
+  DB_PATH: /data/finance.db
+  LOG_SHIP_URL: http://demo-api:3001/internal/logs
+  PRICE_PER_CREDIT_VND: ${PRICE_PER_CREDIT_VND:-500000}
+
+services:
+  rabbitmq:
+    image: rabbitmq:4.3.8-management
+    # The data directory is keyed by node name; a stable hostname keeps it across recreation.
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?copy .env.example to .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?copy .env.example to .env}
+    ports:
+      - 127.0.0.1:${AMQP_PORT:-5672}:5672
+      - 127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+      - ./infrastructure/rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-campusflow.conf:ro
+    healthcheck:
+      test: rabbitmq-diagnostics -q check_port_connectivity
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+
+  topology-init:
+    build:
+      context: .
+      args: { SERVICE_DIR: infrastructure/rabbitmq }
+    environment:
+      <<: *broker-env
+      RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+
+  academic:
+    <<: *service
+    build:
+      context: .
+      args: { SERVICE_DIR: services/academic }
+    environment:
+      <<: *broker-env
+      DB_PATH: /data/academic.db
+      LOG_SHIP_URL: http://demo-api:3001/internal/logs
+    volumes:
+      - academic-data:/data
+
+  finance-worker-1:
+    <<: *finance-worker
+    environment: { <<: *finance-env, WORKER_ID: finance-worker-1 }
+
+  finance-worker-2:
+    <<: *finance-worker
+    environment: { <<: *finance-env, WORKER_ID: finance-worker-2 }
+
+  finance-worker-3:
+    <<: *finance-worker
+    environment: { <<: *finance-env, WORKER_ID: finance-worker-3 }
+
+  demo-api:
+    <<: *service
+    build:
+      context: .
+      args: { SERVICE_DIR: services/demo-api }
+    environment:
+      DB_PATH: /data/monitoring.db
+      ACADEMIC_URL: http://academic:3100
+      RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672
+      RABBITMQ_USER: ${RABBITMQ_USER:?copy .env.example to .env}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?copy .env.example to .env}
+    ports:
+      # Only the public API. The log ingestion port 3001 stays inside the network.
+      - 127.0.0.1:${API_PORT:-3000}:3000
+    volumes:
+      - monitoring-data:/data
+    healthcheck:
+      <<: *http-health
+      test: node -e "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+
+volumes:
+  rabbitmq-data:
+  academic-data:
+  finance-mq-data:
+  monitoring-data:

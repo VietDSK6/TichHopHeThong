@@ -1,0 +1,5 @@
+**/dist
+pnpm-lock.yaml
+evidence
+# Course brief and design documents are authored by hand.
+*.md

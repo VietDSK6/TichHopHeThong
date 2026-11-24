@@ -1,0 +1,53 @@
+# 07 — API and observability
+
+Base `/api/v1`; JSON, local only; validate inputs with Zod. API is control/observability, not a substitute for AMQP. Consistent error `{error:{code,message,details?}}`. HTTP 400 invalid, 404 missing, 409 conflict/busy, 503 dependency unavailable, 202 accepted async job. No 200 with hidden failures.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /health | API readiness, dependency statuses |
+| GET | /students?limit=50&offset=0 | fixture list |
+| GET | /courses | fixture list |
+| POST | /runs | create run with lab, count, delayMs, optional single enrollment |
+| POST | /runs/:id/start | start asynchronously; idempotent transition, 202 |
+| POST | /runs/:id/cancel | stop new publishes; delivered or queued work may continue |
+| POST | /runs/:id/retry-publications | explicit same-ID retry of failed/unknown publishes (planned, M4) |
+| GET | /runs?lab=mq | run list |
+| GET | /runs/:id | configuration, actual counts, status |
+| GET | /runs/:id/events?cursor=&limit=50 | paginated event summaries |
+| GET | /runs/:id/events/:eventId | payload, attempts, outcomes, logs |
+| GET | /runs/:id/logs?afterSeq=0&limit=100 | ordered log pagination |
+| GET | /runs/:id/stream | SSE events |
+| GET | /runs/:id/export?format=json | evidence export (CSV optional format) |
+| GET | /labs/:lab/topology | configured/bound topology, live metrics |
+| GET | /labs/:lab/services | service status and worker IDs |
+| POST | /labs/:lab/services/:serviceId/control | pause/resume (P1, allowlisted) |
+| POST | /internal/logs | internal structured log ingestion |
+
+## Create run
+```json
+{ "lab": "mq", "count": 100, "delayMs": 300 }
+```
+Optional `selection: {studentId, courseId}` (requires count=1) and `clientRequestId` (UUID): repeating it returns the same run with 200 instead of 201. Destinations at create are a preview; the snapshot taken at start from live bindings is authoritative (ADR 0001).
+
+Allowed count 1–1000, delay 0–1000, server-enforced concurrency limit one active run/lab; single enrollment uses studentId/courseId with count=1. Server snapshots destinations and fee config. Return `{runId,state:"created",expectedDestinations:["finance"],expectedOutcomes:100}`. If topology unavailable, reject start with reason; offline consumer with valid queue/binding is allowed for fault tests. Control state changes other than pause/resume, including LMS binding, between runs only. Do not expose arbitrary service URL/command inputs. Repeat start of same run returns existing state rather than republishing.
+
+## Summary model
+```json
+{
+  "runId":"a8ef24a0-9bf8-4d43-8e2e-8f5e468c93b1",
+  "lab":"mq", "state":"waiting", "requestedEvents":100,
+  "confirmedEvents":100,"failedPublishes":0,"unknownPublishes":0,
+  "expectedOutcomes":100,"successfulOutcomes":80,
+  "deliveryAttempts":83,"duplicatesSkipped":0,"rejectedAttempts":0,
+  "workerOutcomes":{"finance-worker-01":30,"finance-worker-02":27,"finance-worker-03":23},
+  "queueMetrics":[{"queue":"finance.tasks","ready":17,"unacked":3,"consumers":3}],
+  "metricsObservedAt":"2026-11-24T02:15:10.000Z","metricsStale":false
+}
+```
+Example only; implementation must return actual values. As implemented, attempts/duplicates/rejects/ACKs sit under `observedFromLogs`; the summary also has `expectedByDestination`, `successfulByDestination`, `pendingPublishes`, `telemetryIncomplete`, `timings` and `config` (including `residualAtStart`). Historical logs separate from instantaneous metrics. If broker unavailable, values null/stale, not fabricated zero. Queue counts refer to lab, not guaranteed per-run; UI labels explicitly. No fake per-message exchange routing timestamps. Use management HTTP API to poll queue/binding metrics ~1s during active view; cache and backoff. Actual business outcomes reconciled from local records as described in data contract.
+
+## SSE
+Server sends `id: <seq>`, `event: log|summary|metrics|service_status`, `data: <json>`. Log seq persists monotonic. On reconnect use Last-Event-ID for log replay, refresh full run summary/metrics; do not assume lossless stream for transient metric snapshots. Heartbeat comments every ~15s, cleanup disconnect listeners. Client deduplicates seq/log ID. Use REST snapshot initial and after connection gaps; stale indicator if updates absent. No need for WebSocket unless justified.
+
+## Evidence export
+Include run ID, lab, timestamp UTC, commit SHA if available, worker count, subscriber queue set, prefetch, processing delay, confirmed IDs, expected/actual unique outcomes, attempt/duplicate counts, timings, error reasons, logs and business outcome IDs. CSV separate summary or logs; no sensitive data. Benchmark definitions in test plan. Preserve actual run artifacts under `evidence/` or external output path; do not commit massive logs.

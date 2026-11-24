@@ -1,0 +1,11 @@
+{
+  "name": "@campusflow/topology-init",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@campusflow/event-contracts": "workspace:*",
+    "@campusflow/rabbitmq-client": "workspace:*",
+    "amqplib": "2.4.1"
+  }
+}
