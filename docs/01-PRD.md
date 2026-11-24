@@ -62,5 +62,8 @@ Bổ sung sau bản Enhanced, không đổi FR nào ở trên. Sinh viên đăng
 | PO-04 | Nhiều Finance worker, mỗi đăng ký một học phí | P06 |
 | PO-05 | Cách ly với hai lab | P08 |
 
+## SSO (ADR 0006)
+Một tài khoản cho bốn cổng; mỗi API tự kiểm token, vai và cổng; sinh viên chỉ thấy dữ liệu của mình. Ngoài đề bài; S01–S08.
+
 ## Out of scope
 Auth/RBAC, real tuition payment, real email/SMS, real PTIT APIs, grading, timetable, mobile application, cloud deployment, Kubernetes, distributed tracing platform, multi-tenant production, full outbox/HA. Add P2 only after P0/P1 verification.

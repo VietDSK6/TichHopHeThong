@@ -23,12 +23,26 @@ Base `/api/v1`; JSON, local only; validate inputs with Zod. API is control/obser
 | POST | /labs/:lab/services/:serviceId/control | pause/resume (P1, allowlisted) |
 | POST | /internal/logs | internal structured log ingestion |
 
+## Authentication (ADR 0006)
+`Authorization: Bearer <token>` trên mọi endpoint trừ `/api/v1/health` và `/app-config.json`. 401 chưa đăng nhập hoặc token sai/hết hạn, 403 sai cổng (`WRONG_PORTAL`), thiếu vai (`MISSING_ROLE`) hay dữ liệu người khác (`NOT_YOUR_DATA`), 503 khi chưa có khóa xác minh (`SSO_UNAVAILABLE`).
+
+| API | Client (`azp`) | Vai |
+|---|---|---|
+| `:3000/api/v1` | lab-console, campusflow-cli | lab-admin |
+| `:3001/api/portal/v1` | student-portal | student, và `student_id` = `:id` |
+| `:3002/api/portal/v1` | finance-portal | finance |
+| `:3003/api/portal/v1` | training-portal | training |
+
+SSE nhận token qua `fetch` và đóng khi token hết hạn.
+
 ## Portal API (ADR 0005)
-Base `/api/portal/v1`, cùng origin, demo-api chuyển tiếp tới portal-api. Mỗi phần của `overview` và `stats` có dạng `{available:true,data}` hoặc `{available:false,reason}`.
+Base `/api/portal/v1` trên cổng của từng portal; mỗi portal chỉ có endpoint của mình. Mỗi phần của `overview` và `stats` có dạng `{available:true,data}` hoặc `{available:false,reason}`.
 
 | Method | Endpoint | Source |
 |---|---|---|
-| GET | /students, /courses | Academic (giá tín chỉ từ Finance, `null` nếu chưa rõ) |
+| GET | /status (mọi portal) | Academic: có gửi được sự kiện không |
+| GET | /courses (sinh viên) | Academic (giá tín chỉ từ Finance, `null` nếu chưa rõ) |
+| GET | /students (tài chính) | Academic |
 | GET | /students/:id/overview | Academic, Finance, Notification, LMS |
 | POST | /students/:id/enrollments | Academic; `{courseId, clientRequestId}`; 409 ALREADY_ENROLLED, CREDIT_LIMIT |
 | POST | /students/:id/notifications/:nid/read | Notification |

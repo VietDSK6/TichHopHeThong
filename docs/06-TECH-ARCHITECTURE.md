@@ -1,6 +1,8 @@
 # 06 — Technical architecture
 
 ## Stack / constraints
+> SSO (ADR 0006): Keycloak (8088) cho bốn origin: lab 3000 (demo-api), sinh viên 3001, tài chính 3002, đào tạo 3003 (portal-api). Không liên quan tới AMQP.
+>
 > As implemented: UmiJS Max + antd 5 for the dashboard (ADR 0003), `node:sqlite` and esbuild bundles (ADR 0001), Academic as its own process, demo-api serving the dashboard, packages `event-contracts`, `rabbitmq-client`, `service-kit`. The text below is the original proposal.
 
 React + Vite + TS, Tailwind/shadcn UI, React Flow (optional), Express, amqplib, SQLite driver compatible with chosen Node LTS/container, Zod, SSE, Vitest, Docker Compose, pnpm workspaces. Pin versions after verifying compatibility and commit lockfile. Use current repo conventions if present. No unnecessary microservice framework. Local only.

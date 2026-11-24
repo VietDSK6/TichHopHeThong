@@ -43,6 +43,17 @@ Khác lab: lab **không** tự gửi lại, vì ở đó `failed`/`unknown` là 
 
 Trạng thái lượt chạy: `services/demo-api/src/run-state.ts` `nextRunState`, hàm thuần, có unit test.
 
+## Luồng 6: đăng nhập một lần
+| Bước | Nơi | Cần nói được |
+|---|---|---|
+| 1 | `apps/dashboard/src/utils/auth.ts` `signIn` | Chuyển sang Keycloak với code + PKCE; mật khẩu không bao giờ đi qua ứng dụng của mình |
+| 2 | Keycloak | Phiên SSO nằm ở cookie của Keycloak, nên cổng thứ hai nhận code ngay |
+| 3 | `packages/web/src/auth.ts` `verify` | API kiểm chữ ký, issuer, audience, hạn; không hỏi Keycloak từng lần |
+| 4 | `auth.ts` `checkAccess` | Phải đúng **cả** cổng (`azp`) **và** vai |
+| 5 | `auth.ts` `requireOwnStudent` | `student_id` trong token phải khớp đường dẫn |
+
+SSO lo **ai là ai**; RabbitMQ lo **hệ thống nào biết chuyện gì**. Hai phần độc lập: Keycloak dừng thì sự kiện vẫn chạy (S07).
+
 ## Câu hỏi dễ gặp
 | Hỏi | Đáp ngắn |
 |---|---|
@@ -60,7 +71,12 @@ Trạng thái lượt chạy: `services/demo-api/src/run-state.ts` `nextRunState
 | Fanout có dùng routing key? | Không. Key chỉ để dễ đọc |
 | Cổng thuộc mô hình nào? | Cả hai: fanout tới bốn ứng dụng, và ba Finance worker chia nhau một queue |
 | Sự kiện cổng không có lượt chạy, sao vẫn chống trùng được? | Đợt đăng ký (`CAMPUS_PERIOD_ID`) thay cho run |
-| Chọn vai có an toàn không? | Không phải bảo mật. Hệ thống chỉ trả lời trên máy này |
+| SSO có thuộc chủ đề 07 không? | Không. Nhóm thêm để giống hệ thống thật; phần chính vẫn là MQ và Pub/Sub |
+| Giao diện đã chặn, sao API còn kiểm? | Ai cũng gọi được API trực tiếp. Giao diện chỉ để tiện |
+| Sinh viên lấy token của cổng tài chính thì sao? | Lấy được, nhưng không có vai nên 403 (S02) |
+| Vì sao token chỉ sống 2 phút? | Đăng xuất hay thu hồi quyền có tác dụng nhanh; gia hạn bằng refresh token dùng một lần |
+| Vì sao cần PKCE? | Code bị lộ cũng vô dụng nếu không có verifier (S08) |
+| Keycloak chết thì sao? | Người đang đăng nhập dùng tiếp tới khi token hết hạn; không có khóa thì API trả 503, không cho qua (S07) |
 | Vì sao cổng gọi HTTP tới các dịch vụ? | Chỉ để **đọc** và hiển thị. Nghiệp vụ lan truyền bằng sự kiện qua RabbitMQ |
 | Pub/Sub có giữ thứ tự? | Không có thứ tự toàn cục giữa các queue và worker |
 

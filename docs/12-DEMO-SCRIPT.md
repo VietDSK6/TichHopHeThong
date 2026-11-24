@@ -8,15 +8,17 @@ docker compose up --build -d
 curl http://127.0.0.1:3000/api/v1/health          # "status":"ok"
 docker compose --profile lms stop lms; pnpm demo lms:remove --yes   # LMS chưa đăng ký
 pnpm demo run mq 10 0 && pnpm demo run pubsub 10 0                  # chạy ấm
-# chọn trước một sinh viên chưa đăng ký môn nào cho phần cổng
+# chọn trước một sinh viên (sv0001–sv0010) chưa đăng ký đủ 24 tín chỉ
 ```
-Mở sẵn: dashboard http://127.0.0.1:3000, RabbitMQ http://127.0.0.1:15672 (đã đăng nhập), terminal tại thư mục dự án. **Không build lại ngay trước giờ**: hãy build LMS sẵn bằng `docker compose --profile lms build lms`.
+Keycloak cần khoảng 20 giây. Đăng nhập sẵn `quantri` vào phòng lab ở một cửa sổ riêng (phiên dùng chung theo trình duyệt, nên phần demo `sv0001`/`canbo` hãy dùng cửa sổ ẩn danh).
+
+Mở sẵn: http://127.0.0.1:3000, RabbitMQ http://127.0.0.1:15672 (đã đăng nhập), terminal tại thư mục dự án. **Không build lại ngay trước giờ**: hãy build LMS sẵn bằng `docker compose --profile lms build lms`.
 
 ## Trình tự
 
 | Phút | Làm | Nói |
 |---|---|---|
-| 0–1:30 | Cổng: vào vai sinh viên, đăng ký một môn | Một lần đăng ký, bốn hệ thống cập nhật. Academic chỉ phát sự kiện, không gọi từng nơi. Đây là ứng dụng; hai lab sau đây tách riêng từng mô hình |
+| 0–1:30 | Mở cổng Sinh viên, đăng nhập `sv0001`, đăng ký một môn. Đăng xuất, đăng nhập `canbo` ở cổng Tài chính, bấm Chuyển cổng → Đào tạo: **không hỏi lại mật khẩu** | Một lần đăng ký, bốn hệ thống cập nhật. Academic chỉ phát sự kiện, không gọi từng nơi. Đây là ứng dụng; hai lab sau đây tách riêng từng mô hình |
 | 1:30–2:15 | RabbitMQ → Exchanges → Bindings | direct: một queue. fanout: mỗi ứng dụng một queue. Đây là broker thật |
 | 2:15–3:30 | MQ Lab: 100 sự kiện, 300 ms | Ready giảm dần, 3 unacked vì prefetch 1. 100 kết quả duy nhất. Chia gần đều là quan sát, không phải bảo đảm |
 | 3:30–4:30 | Mô phỏng sự cố: tạm dừng 3 worker, chạy 10, tiếp tục | Queue giữ thông điệp; consumer ngừng không làm lượt chạy thất bại |
@@ -34,6 +36,8 @@ Mở sẵn: dashboard http://127.0.0.1:3000, RabbitMQ http://127.0.0.1:15672 (đ
 | "Đang có lượt chạy hoạt động" | Bấm Hủy, hoặc tiếp tục consumer đang tạm dừng |
 | Số queue ở RabbitMQ lệch dashboard | Trang RabbitMQ trễ khoảng 5 giây; chờ rồi tải lại |
 | Vừa `docker compose pause rabbitmq` | Docker báo `unhealthy` vài giây sau `unpause`, là bình thường |
+| Không tới được trang đăng nhập | `docker compose up -d keycloak`, chờ 20 giây, bấm Thử lại. Vẫn hỏng: `docker compose -f compose.yaml -f compose.no-sso.yaml up -d demo-api` (chỉ mở phòng lab) |
+| "Không có quyền truy cập" | Đang đăng nhập tài khoản khác; bấm Đăng xuất rồi dùng đúng tài khoản |
 | Không chạy được gì | Trình bày `docs/evidence/` và nói rõ là kết quả đã ghi trước |
 
 ## Sau demo

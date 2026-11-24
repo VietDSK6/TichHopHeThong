@@ -21,6 +21,7 @@ Tests use real RabbitMQ for integration. Unit mocks only for isolated validation
 | T15 | fresh clone + Compose + seed + tests | README commands work; no manual hidden steps; both labs functional |
 | T16 (optional) | durable queue with persistent confirmed backlog, restart broker with volume | queued messages recover under tested configuration; document limits |
 | P01–P08 | Portal (ADR 0005): `tests/integration/portal.test.ts` | one record per application; duplicates and credit limit refused; delivery after broker or Academic failure; LMS outage; 60 concurrent enrollments; isolation from the labs |
+| S01–S08 | SSO (ADR 0006): `tests/integration/sso.test.ts` | no token, wrong portal/role, other student's data, forged and expired tokens, own attribute change, sign-out, SSO outage, one sign-in for every portal |
 
 ## Test harness guidance
 Use isolated test vhosts or separate Compose project with dedicated volumes; do not purge user/demo queues. Setup wait for readiness via bounded polling, not arbitrary sleep as sole assertion. Seed deterministic domain data but generate unique run/event IDs. Wait for expected condition with timeout and on failure capture queue stats, logs, DB outputs. Clean up test resources only. For healthy MQ T02 inspect attempt/event mapping as well as unique DB records. Pub/Sub tests inspect bindings and each DB. T08 record publisher source hash before/after; LMS activation must be a separate subscriber deployment, not a branch in publisher.
