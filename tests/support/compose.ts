@@ -34,13 +34,18 @@ export async function compose(...args: string[]): Promise<string> {
   return stdout.trim();
 }
 
-export async function management<T>(path: string): Promise<T> {
+export async function management<T>(path: string, method: 'GET' | 'DELETE' = 'GET'): Promise<T> {
   const { RABBITMQ_USER: user, RABBITMQ_PASSWORD: pass } = TEST_ENV;
   const response = await fetch(
     `http://127.0.0.1:${TEST_ENV.RABBITMQ_MANAGEMENT_PORT}/api/${path}`,
-    { headers: { authorization: `Basic ${Buffer.from(`${user}:${pass}`).toString('base64')}` } },
+    {
+      method,
+      headers: { authorization: `Basic ${Buffer.from(`${user}:${pass}`).toString('base64')}` },
+    },
   );
-  if (!response.ok) throw new Error(`GET ${path} -> ${response.status}`);
+  // Deleting something that is already gone is fine for test cleanup.
+  if (method === 'DELETE' && (response.ok || response.status === 404)) return undefined as T;
+  if (!response.ok) throw new Error(`${method} ${path} -> ${response.status}`);
   return (await response.json()) as T;
 }
 

@@ -126,6 +126,21 @@ services:
     volumes:
       - analytics-data:/data
 
+  # Added subscriber: docker compose --profile lms up -d --no-deps --build lms
+  lms:
+    <<: *service
+    profiles: [lms]
+    build:
+      context: .
+      args: { SERVICE_DIR: services/lms }
+    environment:
+      <<: *broker-env
+      WORKER_ID: lms
+      DB_PATH: /data/lms.db
+      LOG_SHIP_URL: http://demo-api:3001/internal/logs
+    volumes:
+      - lms-data:/data
+
   demo-api:
     <<: *service
     build:
@@ -153,4 +168,5 @@ volumes:
   finance-pubsub-data:
   notification-data:
   analytics-data:
+  lms-data:
   monitoring-data:

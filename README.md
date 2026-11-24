@@ -34,7 +34,7 @@ TypeScript monorepo, React/Vite, Express, RabbitMQ/amqplib, SQLite, Docker Compo
 Các yêu cầu chính thức nằm trong 00-ASSIGNMENT; mọi số lượng test, UI, công nghệ cụ thể và kế hoạch khác là đề xuất thiết kế của nhóm, không phải yêu cầu bổ sung của giảng viên.
 
 ## Trạng thái hiện thực
-Đã có: nền tảng (Phase 1) và MQ Lab (Phase 2, T01–T05). Chưa có: Pub/Sub và LMS, kiểm thử độ tin cậy T10–T13, dashboard, benchmark. Các quyết định thiết kế: `docs/decisions/`.
+Đã có: nền tảng (Phase 1), MQ Lab (Phase 2, T01–T05), Pub/Sub Lab và LMS (Phase 3, T06–T09). Chưa có: kiểm thử độ tin cậy T10–T13, dashboard, benchmark. Các quyết định thiết kế: `docs/decisions/`.
 
 ## Cài đặt và chạy
 Yêu cầu: Docker (OrbStack hoặc Docker Desktop), Node 24.15+ (< 25), pnpm 10.28.2.
@@ -42,7 +42,7 @@ Yêu cầu: Docker (OrbStack hoặc Docker Desktop), Node 24.15+ (< 25), pnpm 10
 ```sh
 cp .env.example .env            # đổi mật khẩu; .env không được commit
 pnpm install --frozen-lockfile
-docker compose up --build -d    # RabbitMQ, topology-init, Academic, 3 Finance Worker, demo-api
+docker compose up --build -d    # toàn bộ stack, trừ LMS
 curl http://127.0.0.1:3000/api/v1/health
 ```
 
@@ -58,6 +58,25 @@ docker compose stop finance-worker-1      # tình huống lỗi qua CLI; start l
 docker compose logs finance-worker-1
 ```
 
+Pub/Sub Lab:
+```sh
+pnpm demo run pubsub 100 0
+pnpm demo pause pubsub notification       # Finance/Analytics vẫn xong, notification.events tồn đọng
+pnpm demo resume pubsub notification
+```
+
+Thêm LMS mà không sửa publisher (AS-07):
+```sh
+pnpm lms-proof 100                        # tự động: đo publisher, chạy 3 đích, thêm LMS, chạy 4 đích, so sánh
+# hoặc từng bước:
+docker compose --profile lms up -d --build --no-deps lms
+pnpm demo run pubsub 100 0                # run MỚI có 400 outcome; run cũ giữ 300, không replay
+```
+Dừng LMS không xóa `lms.events`: run sau vẫn chờ đủ 4 đích. Để tập lại từ đầu:
+```sh
+docker compose --profile lms stop lms && pnpm demo lms:remove --yes
+```
+
 ## Kiểm thử
 ```sh
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
@@ -65,4 +84,4 @@ pnpm test:integration    # RabbitMQ thật, project Compose riêng `campusflow-t
 pnpm test:clean          # xóa project test và volume của nó; không đụng dữ liệu demo
 ```
 
-Dừng demo: `docker compose stop`. Xóa toàn bộ dữ liệu demo (không thể hoàn tác): `docker compose down -v`.
+Dừng demo: `docker compose --profile lms stop`. Xóa toàn bộ dữ liệu demo (không thể hoàn tác): `docker compose --profile lms down -v`.

@@ -16,7 +16,8 @@
     "build": "node scripts/bundle.ts --all",
     "test:clean": "node tests/support/clean.ts",
     "smoke": "node --env-file=.env experiments/smoke.ts",
-    "demo": "node --env-file=.env experiments/demo.ts"
+    "demo": "node --env-file=.env experiments/demo.ts",
+    "lms-proof": "node --env-file=.env experiments/lms-proof.ts"
   },
   "devDependencies": {
     "@campusflow/event-contracts": "workspace:*",

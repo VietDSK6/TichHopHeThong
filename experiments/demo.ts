@@ -5,6 +5,7 @@
  *   pnpm demo pause mq finance-worker-2
  *   pnpm demo resume mq finance-worker-2
  *   pnpm demo show <runId>
+ *   pnpm demo lms:remove --yes      # rehearsal reset: delete the LMS queue and its messages
  */
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -88,9 +89,39 @@ switch (command) {
   case 'show':
     await follow(args[0] ?? '');
     break;
+  case 'lms:remove': {
+    if (args[0] !== '--yes') {
+      throw new Error('This deletes lms.events and any message in it. Repeat with --yes.');
+    }
+    const { items } = await call<{ items: { state: string }[] }>('GET', '/runs?lab=pubsub');
+    if (items.some((run) => ['publishing', 'waiting'].includes(run.state))) {
+      throw new Error('A Pub/Sub run is active. Finish or cancel it first.');
+    }
+    const user = process.env['RABBITMQ_USER'] ?? '';
+    const password = process.env['RABBITMQ_PASSWORD'] ?? '';
+    const port = process.env['RABBITMQ_MANAGEMENT_PORT'] ?? '15672';
+    // if-unused: the broker itself refuses while LMS is still consuming.
+    const response = await fetch(
+      `http://127.0.0.1:${port}/api/queues/${encodeURIComponent('/pubsub-lab')}/lms.events?if-unused=true`,
+      {
+        method: 'DELETE',
+        headers: {
+          authorization: `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`,
+        },
+      },
+    );
+    if (response.ok) console.log('lms.events removed');
+    else if (response.status === 404) console.log('lms.events does not exist');
+    else {
+      throw new Error(
+        `Not removed (HTTP ${response.status}). Stop LMS first: docker compose --profile lms stop lms`,
+      );
+    }
+    break;
+  }
   default:
     console.log(
-      'Commands: status <lab> | run <lab> <count> <delayMs> | pause|resume <lab> <service> | show <runId>',
+      'Commands: status <lab> | run <lab> <count> <delayMs> | pause|resume <lab> <service> | show <runId> | lms:remove --yes',
     );
     process.exitCode = 1;
 }
