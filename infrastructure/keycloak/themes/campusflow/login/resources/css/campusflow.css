@@ -1,0 +1,117 @@
+/* Two columns in CampusFlow's own colors. No logo, picture or name of any real institution. */
+:root {
+  --cf-primary: #256abf;
+  --cf-deep: #143a6b;
+  --pf-v5-global--primary-color--100: #256abf;
+  --pf-v5-global--link--Color: #256abf;
+}
+
+.login-pf body,
+body#keycloak-bg {
+  background: #fff;
+  height: 100%;
+}
+
+.pf-v5-c-login {
+  min-height: 100vh;
+  padding: 0;
+}
+
+.pf-v5-c-login__container {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(24rem, 2fr);
+  grid-template-areas: 'header main';
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+}
+
+.pf-v5-c-login__header {
+  grid-area: header;
+  display: flex;
+  align-items: flex-end;
+  margin: 0;
+  padding: 48px;
+  /* Our own drawing: one event leaving a hub for four applications. */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 420' fill='none' stroke='%23ffffff' stroke-opacity='.45' stroke-width='3'%3E%3Cpath d='M130 210H260M300 190C380 190 380 70 460 70M304 203C390 203 390 160 460 160M304 217C390 217 390 260 460 260M300 230C380 230 380 350 460 350'/%3E%3Ccircle cx='100' cy='210' r='30'/%3E%3Crect x='260' y='170' width='44' height='80' rx='8'/%3E%3Crect x='460' y='45' width='70' height='50' rx='8'/%3E%3Crect x='460' y='135' width='70' height='50' rx='8'/%3E%3Crect x='460' y='235' width='70' height='50' rx='8'/%3E%3Crect x='460' y='325' width='70' height='50' rx='8'/%3E%3C/svg%3E")
+      center 38% / min(78%, 620px) no-repeat,
+    linear-gradient(150deg, var(--cf-primary), var(--cf-deep));
+}
+
+#kc-header-wrapper {
+  padding: 0;
+  color: #fff;
+  font-size: inherit;
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  white-space: normal;
+}
+
+#kc-header-wrapper .cf-name {
+  display: block;
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1.2;
+}
+
+#kc-header-wrapper .cf-tag {
+  display: block;
+  margin-top: 8px;
+  font-size: 18px;
+}
+
+.pf-v5-c-login__main {
+  grid-area: main;
+  align-self: center;
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+  box-shadow: none;
+}
+
+.pf-v5-c-login__main-header {
+  border-top: 0;
+}
+
+.cf-notice {
+  padding: 0 48px 32px;
+  color: #595959;
+  font-size: 14px;
+}
+
+.cf-notice p {
+  margin: 0 0 8px;
+}
+
+@media (max-width: 800px) {
+  .pf-v5-c-login__container {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'header' 'main';
+    grid-template-rows: auto 1fr;
+  }
+
+  .pf-v5-c-login__header {
+    padding: 24px;
+    background: linear-gradient(150deg, var(--cf-primary), var(--cf-deep));
+  }
+
+  #kc-header-wrapper .cf-name {
+    font-size: 26px;
+  }
+
+  #kc-header-wrapper .cf-tag {
+    font-size: 15px;
+  }
+
+  .pf-v5-c-login__main {
+    align-self: start;
+  }
+
+  .cf-notice {
+    padding: 0 24px 24px;
+  }
+}

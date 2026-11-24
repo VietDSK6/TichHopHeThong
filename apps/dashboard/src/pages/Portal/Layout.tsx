@@ -3,7 +3,7 @@ import SignOutButton from '@/components/SignOutButton';
 import AuthGate from '@/components/AuthGate';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { usePolling } from '@/hooks/usePolling';
-import { getOverview } from '@/services/Portal';
+import { getOverview, getStatus } from '@/services/Portal';
 import { getSite } from '@/utils/auth';
 import { Link, Navigate, Outlet, SelectLang, useIntl, useLocation, useModel } from '@umijs/max';
 import { Alert, Badge, Space } from 'antd';
@@ -22,8 +22,9 @@ const MENU: Record<Exclude<Site.TPortal, 'lab'>, { path: string; id: string }[]>
 /** Connection problems of the integration behind the portal. Needs a signed-in person. */
 const StatusBanner = () => {
 	const intl = useIntl();
-	const { status, apiDown } = useModel('portalStatus');
-	const kind = apiDown ? 'apiDown' : status && !status.messaging ? 'interrupted' : undefined;
+	// Rendered inside the gate only, so nobody asks before signing in.
+	const { data, failed } = usePolling(getStatus, 4_000);
+	const kind = failed ? 'apiDown' : data && !data.messaging ? 'interrupted' : undefined;
 	if (!kind) return null;
 	return (
 		<Alert

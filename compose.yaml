@@ -107,6 +107,7 @@ services:
       - 127.0.0.1:${SSO_PORT:-8088}:8080
     volumes:
       - ./infrastructure/keycloak/realm.json:/opt/keycloak/data/import/realm.json:ro
+      - ./infrastructure/keycloak/themes/campusflow:/opt/keycloak/themes/campusflow:ro
     healthcheck:
       # The image has no curl.
       test:

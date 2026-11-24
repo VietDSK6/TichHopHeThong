@@ -552,5 +552,6 @@
       "serviceAccountClientId": "campusflow-cli",
       "realmRoles": ["lab-admin"]
     }
-  ]
+  ],
+  "loginTheme": "campusflow"
 }

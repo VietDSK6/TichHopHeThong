@@ -44,14 +44,15 @@ export const layout: RunTimeLayoutConfig = () => ({
 	onPageChange: () => {
 		if (getSite().portal !== 'lab') history.replace('/');
 	},
-	childrenRender: (dom) => (
-		<ErrorBoundary>
-			<div className='page-content'>
-				<AuthGate>
-					<StaleBanner />
-					{dom}
-				</AuthGate>
-			</div>
-		</ErrorBoundary>
-	),
+	childrenRender: (dom) =>
+		getSite().portal !== 'lab' ? null : (
+			<ErrorBoundary>
+				<div className='page-content'>
+					<AuthGate>
+						<StaleBanner />
+						{dom}
+					</AuthGate>
+				</div>
+			</ErrorBoundary>
+		),
 });

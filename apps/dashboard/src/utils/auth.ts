@@ -44,7 +44,9 @@ let leaving = false;
 export async function signIn(): Promise<void> {
 	if (leaving) return;
 	const { pathname, search } = window.location;
-	await manager?.signinRedirect({ state: { returnTo: pathname + search } });
+	// The login page speaks the language chosen in the portal.
+	const language = document.documentElement.lang === 'en' ? 'en' : 'vi';
+	await manager?.signinRedirect({ state: { returnTo: pathname + search }, ui_locales: language });
 }
 
 /** Ends the shared session, not only this portal's. */
