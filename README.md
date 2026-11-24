@@ -38,7 +38,7 @@ TypeScript monorepo, React (UmiJS Max + Ant Design 5), Express, RabbitMQ/amqplib
 Các yêu cầu chính thức nằm trong 00-ASSIGNMENT; mọi số lượng test, UI, công nghệ cụ thể và kế hoạch khác là đề xuất thiết kế của nhóm, không phải yêu cầu bổ sung của giảng viên.
 
 ## Trạng thái hiện thực
-Đã có: nền tảng (Phase 1), MQ Lab (Phase 2, T01–T05), Pub/Sub Lab và LMS (Phase 3, T06–T09), kiểm thử độ tin cậy T10–T13, SSE, export, dashboard, trang so sánh và benchmark T14 (Phase 5). Phase 6: đã thử clone sạch trên một máy; minh chứng ở `docs/evidence/README.md`, kịch bản ở `docs/12-DEMO-SCRIPT.md`, đọc code ở `docs/13-CODE-WALKTHROUGH.md`. Còn lại: báo cáo, slide, thử máy thứ hai. Các quyết định thiết kế: `docs/decisions/`.
+Đã có: nền tảng (Phase 1), MQ Lab (Phase 2, T01–T05), Pub/Sub Lab và LMS (Phase 3, T06–T09), kiểm thử độ tin cậy T10–T13, SSE, export, dashboard, trang so sánh và benchmark T14 (Phase 5). Phase 6: đã thử clone sạch trên một máy; cổng nghiệp vụ (ADR 0005, P01–P09); minh chứng ở `docs/evidence/README.md`, kịch bản ở `docs/12-DEMO-SCRIPT.md`, đọc code ở `docs/13-CODE-WALKTHROUGH.md`. Còn lại: báo cáo, slide, thử máy thứ hai. Các quyết định thiết kế: `docs/decisions/`.
 
 ## Cài đặt và chạy
 Yêu cầu: Docker (OrbStack hoặc Docker Desktop), Node 24.15+ (< 25), pnpm 10.28.2.
@@ -46,10 +46,10 @@ Yêu cầu: Docker (OrbStack hoặc Docker Desktop), Node 24.15+ (< 25), pnpm 10
 ```sh
 cp .env.example .env            # đổi mật khẩu; .env không được commit
 pnpm install --frozen-lockfile
-docker compose up --build -d    # toàn bộ stack, trừ LMS
+docker compose up --build -d    # toàn bộ stack, trừ LMS của Pub/Sub Lab
 curl http://127.0.0.1:3000/api/v1/health
 ```
-Dashboard: **http://127.0.0.1:3000** (tiếng Việt/English). Phát triển giao diện: `pnpm dev:dashboard` (cổng 8000, proxy sang API 3000). Dashboard dùng UmiJS Max + antd 5, xem `docs/decisions/0003-dashboard-stack.md`.
+Mở **http://127.0.0.1:3000**: cổng nghiệp vụ (chọn vai sinh viên, Phòng tài chính, Phòng đào tạo). Phòng thí nghiệm hai mô hình: http://127.0.0.1:3000/dashboard. Giao diện tiếng Việt/English. Phát triển giao diện: `pnpm dev:dashboard` (cổng 8000, proxy sang API 3000). Dashboard dùng UmiJS Max + antd 5, xem `docs/decisions/0003-dashboard-stack.md`.
 
 `compose.yaml` đặt sẵn tên project `campusflow`. Nếu máy đã chạy một bản khác, đổi ba cổng trong `.env` và đặt `export COMPOSE_PROJECT_NAME=campusflow-2` trước mọi lệnh, nếu không hai bản sẽ dùng chung container và dữ liệu.
 
@@ -63,6 +63,12 @@ pnpm demo pause mq finance-worker-2       # dừng nhận, giữ nguyên queue v
 pnpm demo resume mq finance-worker-2
 docker compose stop finance-worker-1      # tình huống lỗi qua CLI; start lại để phục hồi
 docker compose logs finance-worker-1
+```
+
+Cổng nghiệp vụ (ADR 0005): thử tạm dừng `lms-campus` ở trang Mô phỏng sự cố, đăng ký một môn, rồi tiếp tục; hoặc dừng broker khi đăng ký:
+```sh
+docker compose stop rabbitmq      # đăng ký vẫn được lưu, trạng thái "Chờ gửi"
+docker compose start rabbitmq     # tự gửi, cùng event ID, không cần thao tác
 ```
 
 Pub/Sub Lab:

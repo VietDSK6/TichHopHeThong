@@ -22,6 +22,17 @@ Mỗi thành viên nên tự đi hết một luồng và một kiểm thử, kh�
 ## Luồng 3: khi worker chết trước ACK
 `tests/integration/reliability.test.ts` T12: worker commit rồi bị giữ trước ACK → bị kill → broker giao lại với `redelivered=true` → `processOnce` thấy đã xử lý → `DUPLICATE_SKIPPED` → ACK. Một học phí.
 
+## Luồng 5: đăng ký ở cổng khi broker hỏng
+| Bước | Nơi | Cần nói được |
+|---|---|---|
+| 1 | `services/academic/src/campus.ts` `enroll` | Đăng ký và ý định phát trong **một** transaction; chặn trùng và quá tín chỉ |
+| 2 | `campus.ts` `CampusRelay.publish` | Gửi ngay; thất bại thì trạng thái không phải `confirmed` |
+| 3 | `campus.ts` `takeDue`, `#sweep` | Gửi lại bản đến hạn, **sự kiện đã lưu** nên cùng ID; thuê 10 giây để không gửi song song |
+| 4 | `processOnce` ở bốn ứng dụng | Nếu bản trước đã đến thì bỏ qua (test P09) |
+| 5 | `services/portal-api/src/sources.ts` `part` | Nguồn không trả lời → `available: false`, không phải danh sách rỗng |
+
+Khác lab: lab **không** tự gửi lại, vì ở đó `failed`/`unknown` là thứ cần quan sát.
+
 ## Luồng 4: vì sao tin được dashboard
 | Con số | Nguồn |
 |---|---|
@@ -47,6 +58,10 @@ Trạng thái lượt chạy: `services/demo-api/src/run-state.ts` `nextRunState
 | Vì sao không xử lý lại vô hạn? | Sai định dạng: từ chối không requeue. Lỗi tạm: thử tối đa 3 lần nữa rồi consumer tự dừng |
 | Prefetch 1 có nghĩa gì? | Mỗi consumer giữ tối đa một thông điệp chưa ACK, nên việc chuyển cho worker rảnh. Không bảo đảm chia đều |
 | Fanout có dùng routing key? | Không. Key chỉ để dễ đọc |
+| Cổng thuộc mô hình nào? | Cả hai: fanout tới bốn ứng dụng, và ba Finance worker chia nhau một queue |
+| Sự kiện cổng không có lượt chạy, sao vẫn chống trùng được? | Đợt đăng ký (`CAMPUS_PERIOD_ID`) thay cho run |
+| Chọn vai có an toàn không? | Không phải bảo mật. Hệ thống chỉ trả lời trên máy này |
+| Vì sao cổng gọi HTTP tới các dịch vụ? | Chỉ để **đọc** và hiển thị. Nghiệp vụ lan truyền bằng sự kiện qua RabbitMQ |
 | Pub/Sub có giữ thứ tự? | Không có thứ tự toàn cục giữa các queue và worker |
 
 ## Cách kiểm tra rằng test thật sự bắt lỗi
