@@ -1,6 +1,6 @@
 {
-  "recordedAt": "2026-11-24T07:36:01.638Z",
-  "commit": "aa194c57d18239a64c6e8fda0bca232357feca95",
+  "recordedAt": "2026-11-24T08:45:44.340Z",
+  "commit": "e33ba282bf728c76c55541ab3875a7382628e283",
   "workingTreeClean": true,
   "count": 100,
   "bindingsBefore": [
@@ -15,7 +15,7 @@
     "notification.events"
   ],
   "runWithoutLms": {
-    "runId": "d05a7670-f695-4c0d-81bb-b04b15541428",
+    "runId": "4d1724b1-0006-4c28-8ba6-eec96d85e02a",
     "expectedOutcomes": 300,
     "successfulOutcomes": 300,
     "successfulByDestination": {
@@ -25,7 +25,7 @@
     }
   },
   "runWithLms": {
-    "runId": "67750cec-96fc-4b29-a598-f7ceecf7f92b",
+    "runId": "c8f74832-eb20-409a-9a44-81c6bcffd6b1",
     "expectedOutcomes": 400,
     "successfulOutcomes": 400,
     "successfulByDestination": {
@@ -36,7 +36,7 @@
     }
   },
   "oldRunAfterwards": {
-    "runId": "d05a7670-f695-4c0d-81bb-b04b15541428",
+    "runId": "4d1724b1-0006-4c28-8ba6-eec96d85e02a",
     "expectedOutcomes": 300,
     "successfulOutcomes": 300,
     "successfulByDestination": {
@@ -46,15 +46,15 @@
     }
   },
   "publisherBefore": {
-    "bundleSha256": "e97dfb3da39b7dbb5bf00b7b932e060890f731ee919d2a5480a2f7bcf6acef92",
-    "containerId": "f337645f9bdcabf6724fa90aee0b3c189b011208c4c17c59e6e0893b3401172b",
-    "startedAt": "2026-11-24T04:02:12.384508653Z",
-    "sourceSha256": "b45e490f60ea6649222971846367ecf71ec31bde558c76cfe98e7ee5ef5e67ad"
+    "bundleSha256": "cc9f1e8efd801f3f33e907fd89e0ac9012594a120d3eb3be021b541f16afb1bd",
+    "containerId": "870946a0e47c620dcfb395790cf1fded2bdf9befd845a8b58a9bb5ed2b1ff421",
+    "startedAt": "2026-11-24T08:31:06.348172745Z",
+    "sourceSha256": "49b58d774108b5c469323724d758e65b1e922d62ab53aa676c73bcd6b7ef9640"
   },
   "publisherAfter": {
-    "bundleSha256": "e97dfb3da39b7dbb5bf00b7b932e060890f731ee919d2a5480a2f7bcf6acef92",
-    "containerId": "f337645f9bdcabf6724fa90aee0b3c189b011208c4c17c59e6e0893b3401172b",
-    "startedAt": "2026-11-24T04:02:12.384508653Z",
-    "sourceSha256": "b45e490f60ea6649222971846367ecf71ec31bde558c76cfe98e7ee5ef5e67ad"
+    "bundleSha256": "cc9f1e8efd801f3f33e907fd89e0ac9012594a120d3eb3be021b541f16afb1bd",
+    "containerId": "870946a0e47c620dcfb395790cf1fded2bdf9befd845a8b58a9bb5ed2b1ff421",
+    "startedAt": "2026-11-24T08:31:06.348172745Z",
+    "sourceSha256": "49b58d774108b5c469323724d758e65b1e922d62ab53aa676c73bcd6b7ef9640"
   }
 }
