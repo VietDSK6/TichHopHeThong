@@ -1,12 +1,17 @@
 /**
  * One-shot topology initialization. Creates the vhosts, then declares the exchanges plus the
  * base queues and bindings, so events can be published before any subscriber is online.
- * Safe to rerun. Later subscribers (LMS) are deliberately absent: they declare themselves.
+ * Safe to rerun. The Pub/Sub lab's LMS is deliberately absent: it declares
+ * itself. The portal's LMS is part of the portal from the start.
  */
-import { BASE_PUBSUB_DESTINATIONS, LAB_EXCHANGES } from '@campusflow/event-contracts';
+import {
+  BASE_PUBSUB_DESTINATIONS,
+  CAMPUS_DESTINATIONS,
+  LAB_EXCHANGES,
+} from '@campusflow/event-contracts';
 import {
   assertMqTopology,
-  assertPubsubSubscription,
+  assertSubscription,
   errorMessage,
   openConnection,
   type BrokerConfig,
@@ -52,12 +57,15 @@ async function main(): Promise<void> {
   await assertMqTopology(await mq.createChannel());
   await mq.close();
 
-  const pubsub = await openConnection(broker, LAB_EXCHANGES.pubsub.vhost, 'topology-init');
-  const channel = await pubsub.createChannel();
-  for (const destination of BASE_PUBSUB_DESTINATIONS) {
-    await assertPubsubSubscription(channel, destination);
+  for (const [lab, destinations] of [
+    ['pubsub', BASE_PUBSUB_DESTINATIONS],
+    ['campus', CAMPUS_DESTINATIONS],
+  ] as const) {
+    const connection = await openConnection(broker, LAB_EXCHANGES[lab].vhost, 'topology-init');
+    const channel = await connection.createChannel();
+    for (const destination of destinations) await assertSubscription(channel, lab, destination);
+    await connection.close();
   }
-  await pubsub.close();
   console.log(JSON.stringify({ service: 'topology-init', message: 'topology ready' }));
 }
 

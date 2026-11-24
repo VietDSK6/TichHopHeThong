@@ -16,6 +16,7 @@ export const NOTIFICATION_MIGRATIONS = [
     UNIQUE (run_id, event_id)
   );
   `,
+  'ALTER TABLE notifications ADD COLUMN read_at TEXT;',
 ];
 
 /** BR-05: an in-app mock record only. Nothing is ever emailed or texted. */
@@ -26,7 +27,11 @@ export function createNotification(
   const notificationId = randomUUID();
   const { studentId, courseId, semester } = event.payload;
   const title = `Enrolled in ${courseId}`;
-  db.prepare('INSERT INTO notifications VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+  db.prepare(
+    `INSERT INTO notifications
+       (notification_id, run_id, event_id, student_id, title, body, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
     notificationId,
     event.runId,
     event.eventId,

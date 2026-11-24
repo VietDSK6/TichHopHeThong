@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import {
   DELAY_HEADER,
   LAB_EXCHANGES,
-  type Lab,
+  type EventLab,
   type LogStage,
   type StudentEnrolledEvent,
 } from '@campusflow/event-contracts';
@@ -27,7 +27,7 @@ const STAGE: Record<Settled['result']['state'], LogStage> = {
 export async function publishJob(
   runId: string,
   store: AcademicStore,
-  publishers: Record<Lab, ConfirmPublisher>,
+  publishers: Record<EventLab, ConfirmPublisher>,
   log: EventLogger,
   /** Test-only spacing between messages; 0 outside integration tests. */
   paceMs = 0,

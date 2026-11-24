@@ -55,6 +55,29 @@ const MIGRATIONS = [
   CREATE UNIQUE INDEX publications_change ON publications (change_seq);
   CREATE INDEX publications_run ON publications (run_id, change_seq);
   `,
+  `
+  CREATE TABLE campus_enrollments (
+    enrollment_id     TEXT PRIMARY KEY,
+    student_id        TEXT NOT NULL REFERENCES students(student_id),
+    course_id         TEXT NOT NULL REFERENCES courses(course_id),
+    semester          TEXT NOT NULL,
+    client_request_id TEXT NOT NULL UNIQUE,
+    created_at        TEXT NOT NULL,
+    UNIQUE (student_id, course_id, semester)
+  );
+  CREATE TABLE campus_publications (
+    event_id        TEXT PRIMARY KEY,
+    enrollment_id   TEXT NOT NULL UNIQUE REFERENCES campus_enrollments(enrollment_id),
+    event_json      TEXT NOT NULL,
+    state           TEXT NOT NULL CHECK (state IN ('pending', 'confirmed', 'unknown', 'failed')),
+    attempts        INTEGER NOT NULL,
+    created_at      TEXT NOT NULL,
+    next_attempt_at TEXT NOT NULL,
+    settled_at      TEXT,
+    error           TEXT
+  );
+  CREATE INDEX campus_publications_due ON campus_publications (state, next_attempt_at);
+  `,
 ];
 
 const NEXT_SEQ = '(SELECT COALESCE(MAX(change_seq), 0) + 1 FROM publications)';
@@ -67,6 +90,11 @@ export interface Settled {
 
 export class AcademicStore {
   readonly #db: Database;
+
+  /** The portal keeps its own tables in Academic's database. */
+  get database(): Database {
+    return this.#db;
+  }
 
   constructor(path: string) {
     this.#db = openDatabase(path, MIGRATIONS);

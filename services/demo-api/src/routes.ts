@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   controlRequestSchema,
+  eventLabSchema,
   labSchema,
   logBatchSchema,
   publicationStateSchema,
@@ -28,8 +29,9 @@ const createRunSchema = z
 
 const runParams = z.object({ id: z.uuid() });
 const eventParams = z.object({ id: z.uuid(), eventId: z.uuid() });
-const labParams = z.object({ lab: labSchema });
-const controlParams = z.object({ lab: labSchema, serviceId: z.string().max(64) });
+/** Observing and pausing also covers the portal; runs exist only for the two labs. */
+const labParams = z.object({ lab: eventLabSchema });
+const controlParams = z.object({ lab: eventLabSchema, serviceId: z.string().max(64) });
 const runsQuery = z.object({ lab: labSchema.optional() });
 const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).default(50),

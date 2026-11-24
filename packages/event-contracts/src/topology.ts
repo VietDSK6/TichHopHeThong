@@ -1,4 +1,4 @@
-import type { Lab } from './event.ts';
+import type { EventLab } from './event.ts';
 
 export interface LabExchange {
   readonly vhost: string;
@@ -8,7 +8,7 @@ export interface LabExchange {
 }
 
 /** Everything the publisher knows: no queue and no subscriber appears here. */
-export const LAB_EXCHANGES: Record<Lab, LabExchange> = {
+export const LAB_EXCHANGES: Record<EventLab, LabExchange> = {
   mq: {
     vhost: '/mq-lab',
     exchange: 'finance.direct',
@@ -19,6 +19,14 @@ export const LAB_EXCHANGES: Record<Lab, LabExchange> = {
   pubsub: {
     vhost: '/pubsub-lab',
     exchange: 'academic.events',
+    type: 'fanout',
+    routingKey: 'student.enrolled',
+  },
+  // The portal combines both patterns: fanout to every application, and several Finance
+  // workers competing on Finance's own queue.
+  campus: {
+    vhost: '/campus',
+    exchange: 'campus.events',
     type: 'fanout',
     routingKey: 'student.enrolled',
   },
@@ -37,6 +45,9 @@ export function destinationFromPubsubQueue(queue: string): string | null {
 
 /** Pre-declared Pub/Sub destinations. Later subscribers declare their own queue. */
 export const BASE_PUBSUB_DESTINATIONS = ['finance', 'notification', 'analytics'] as const;
+
+/** All four applications are part of the portal from the start. */
+export const CAMPUS_DESTINATIONS = ['finance', 'notification', 'analytics', 'lms'] as const;
 
 /** Lab-control header: artificial processing time. Not part of the business payload. */
 export const DELAY_HEADER = 'x-demo-delay-ms';

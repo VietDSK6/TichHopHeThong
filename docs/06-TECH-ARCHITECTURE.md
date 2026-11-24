@@ -46,6 +46,7 @@ API is control/observability plane, not the business message router. Academic ma
 | Pub/Sub | /pubsub-lab | academic.events | fanout | ignored | notification.events |
 | Pub/Sub | /pubsub-lab | academic.events | fanout | ignored | analytics.events |
 | Pub/Sub optional | /pubsub-lab | academic.events | fanout | ignored | lms.events |
+| Portal | /campus | campus.events | fanout | ignored | finance.events (3 workers), notification.events, analytics.events, lms.events |
 Declare durable exchanges and queues, non-exclusive, non-auto-delete. Persistent messages, confirm channel, `mandatory` return handling (unroutable != successful routing); consumer channel with `prefetch(1)`, `noAck:false`. Exchange and base topology initialized before publish, not tied to a subscriber's liveness. Publisher knows only exchange and routing key, not subscriber list. LMS process declares its own queue/binding; wait for binding readiness before next experiment. Do not predeclare LMS base queue if demonstrating new subscription.
 
 ## Consumer algorithm

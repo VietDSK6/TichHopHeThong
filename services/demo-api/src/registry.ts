@@ -1,10 +1,10 @@
-import type { Lab } from '@campusflow/event-contracts';
+import type { EventLab } from '@campusflow/event-contracts';
 
 export interface ServiceEntry {
   id: string;
   /** Name used in this service's event logs. */
   logName: string;
-  lab: Lab;
+  lab: EventLab;
   destination: string;
   url: string;
   /** Not expected to be running unless its Compose profile is active. */
@@ -29,6 +29,15 @@ const subscriber = (id: string, destination: string, optional = false): ServiceE
   optional,
 });
 
+const portal = (id: string, destination: string): ServiceEntry => ({
+  id,
+  logName: `${destination}-campus`,
+  lab: 'campus',
+  destination,
+  url: `http://${id}:3100`,
+  optional: false,
+});
+
 /**
  * Fixed allowlist of controllable consumers. Control requests name an ID from this list; a
  * URL or command never comes from a request. Expected run destinations do NOT come from here:
@@ -43,9 +52,15 @@ export const SERVICES: readonly ServiceEntry[] = [
   subscriber('notification', 'notification'),
   subscriber('analytics', 'analytics'),
   subscriber('lms', 'lms', true),
+  portal('finance-campus-1', 'finance'),
+  portal('finance-campus-2', 'finance'),
+  portal('finance-campus-3', 'finance'),
+  portal('notification-campus', 'notification'),
+  portal('analytics-campus', 'analytics'),
+  portal('lms-campus', 'lms'),
 ];
 
-export const servicesOf = (lab: Lab): ServiceEntry[] => SERVICES.filter((s) => s.lab === lab);
+export const servicesOf = (lab: EventLab): ServiceEntry[] => SERVICES.filter((s) => s.lab === lab);
 
-export const servicesFor = (lab: Lab, destination: string): ServiceEntry[] =>
+export const servicesFor = (lab: EventLab, destination: string): ServiceEntry[] =>
   servicesOf(lab).filter((s) => s.destination === destination);

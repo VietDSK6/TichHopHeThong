@@ -5,7 +5,7 @@ import {
   clampDelay,
   DELAY_HEADER,
   parseStudentEnrolled,
-  type Lab,
+  type EventLab,
   type LogStage,
   type StudentEnrolledEvent,
 } from '@campusflow/event-contracts';
@@ -41,7 +41,7 @@ export interface ConsumerOptions {
   broker: BrokerConfig;
   vhost: string;
   name: string;
-  lab: Lab;
+  lab: EventLab;
   queue: string;
   prefetch: number;
   log: DiagnosticLog;

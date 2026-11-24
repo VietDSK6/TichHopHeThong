@@ -51,5 +51,16 @@ P0 = core release; P1 = enhanced target; P2 = optional.
 - NFR-06: bounded input/consumer delay and timeouts; dashboard handles disconnects.
 - NFR-07: understandable architecture, simple implementation; no production-grade HA or compliance promises.
 
+## Portal (ADR 0005)
+Bổ sung sau bản Enhanced, không đổi FR nào ở trên. Sinh viên đăng ký môn một lần; học phí, thông báo, lớp LMS và thống kê xuất hiện ở bốn ứng dụng độc lập.
+
+| ID | Requirement | Acceptance |
+|---|---|---|
+| PO-01 | Đăng ký môn, chặn trùng, tối đa 24 tín chỉ | P01–P03 |
+| PO-02 | Broker hoặc Academic hỏng không làm mất đăng ký | P04, P07 |
+| PO-03 | Một ứng dụng hỏng không chặn ứng dụng khác; trang nói rõ phần chưa tải được | P05 |
+| PO-04 | Nhiều Finance worker, mỗi đăng ký một học phí | P06 |
+| PO-05 | Cách ly với hai lab | P08 |
+
 ## Out of scope
 Auth/RBAC, real tuition payment, real email/SMS, real PTIT APIs, grading, timetable, mobile application, cloud deployment, Kubernetes, distributed tracing platform, multi-tenant production, full outbox/HA. Add P2 only after P0/P1 verification.

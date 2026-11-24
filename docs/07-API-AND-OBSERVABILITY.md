@@ -23,6 +23,20 @@ Base `/api/v1`; JSON, local only; validate inputs with Zod. API is control/obser
 | POST | /labs/:lab/services/:serviceId/control | pause/resume (P1, allowlisted) |
 | POST | /internal/logs | internal structured log ingestion |
 
+## Portal API (ADR 0005)
+Base `/api/portal/v1`, cùng origin, demo-api chuyển tiếp tới portal-api. Mỗi phần của `overview` và `stats` có dạng `{available:true,data}` hoặc `{available:false,reason}`.
+
+| Method | Endpoint | Source |
+|---|---|---|
+| GET | /students, /courses | Academic (giá tín chỉ từ Finance, `null` nếu chưa rõ) |
+| GET | /students/:id/overview | Academic, Finance, Notification, LMS |
+| POST | /students/:id/enrollments | Academic; `{courseId, clientRequestId}`; 409 ALREADY_ENROLLED, CREDIT_LIMIT |
+| POST | /students/:id/notifications/:nid/read | Notification |
+| GET | /finance/fees | Finance, thêm tên môn từ Academic |
+| GET | /training/stats, /training/enrollments?queuedOnly= | Analytics, Academic |
+
+`/labs/campus/{topology,services}` và `control` cũng dùng được; `/runs` thì không.
+
 ## Create run
 ```json
 { "lab": "mq", "count": 100, "delayMs": 300 }

@@ -2,15 +2,17 @@ import { z } from 'zod';
 import { MQ_QUEUE, pubsubQueueFor } from '@campusflow/event-contracts';
 import {
   assertMqTopology,
-  assertPubsubSubscription,
+  assertSubscription,
   errorMessage,
+  type Channel,
 } from '@campusflow/rabbitmq-client';
 import { parseEnv, runConsumerService } from '@campusflow/service-kit';
 import { createFee, FINANCE_MIGRATIONS, readFee } from './domain.ts';
+import { campusRoutes } from './queries.ts';
 
 const env = parseEnv(
   z.object({
-    MODE: z.enum(['worker', 'subscriber']),
+    MODE: z.enum(['worker', 'subscriber', 'campus']),
     PRICE_PER_CREDIT_VND: z.coerce.number().int().positive(),
   }),
   process.env,
@@ -18,24 +20,27 @@ const env = parseEnv(
 const pricePerCreditVnd = env.PRICE_PER_CREDIT_VND;
 const DESTINATION = 'finance';
 
-// Same business rule, two deployments with separate vhosts, queues and databases.
-const role =
-  env.MODE === 'worker'
-    ? // Competing consumer: all workers share one queue and one database.
-      {
-        service: 'finance-mq',
-        lab: 'mq' as const,
-        queue: MQ_QUEUE,
-        assertTopology: assertMqTopology,
-      }
-    : // Pub/Sub subscriber: one queue of its own.
-      {
-        service: 'finance-pubsub',
-        lab: 'pubsub' as const,
-        queue: pubsubQueueFor(DESTINATION),
-        assertTopology: (channel: Parameters<typeof assertMqTopology>[0]) =>
-          assertPubsubSubscription(channel, DESTINATION),
-      };
+const subscription = (lab: 'pubsub' | 'campus') => ({
+  lab,
+  queue: pubsubQueueFor(DESTINATION),
+  assertTopology: (channel: Channel) => assertSubscription(channel, lab, DESTINATION),
+});
+
+// Same business rule, three deployments with separate vhosts, queues and databases.
+const roles = {
+  // MQ lab: every worker competes on one queue and shares one database.
+  worker: {
+    service: 'finance-mq',
+    lab: 'mq' as const,
+    queue: MQ_QUEUE,
+    assertTopology: assertMqTopology,
+  },
+  // Pub/Sub lab: one subscriber with a queue of its own.
+  subscriber: { service: 'finance-pubsub', ...subscription('pubsub') },
+  // Portal: a subscription like the others, but several workers compete on it.
+  campus: { service: 'finance-campus', ...subscription('campus'), routes: campusRoutes },
+};
+const role = roles[env.MODE];
 
 runConsumerService({
   ...role,

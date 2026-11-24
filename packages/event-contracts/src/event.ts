@@ -1,7 +1,18 @@
 import { z } from 'zod';
 
+/** The two independent experiments. Only these have runs. */
 export const labSchema = z.enum(['mq', 'pubsub']);
 export type Lab = z.infer<typeof labSchema>;
+
+/** Where an event may be published: a lab, or the portal (ADR 0005). */
+export const eventLabSchema = z.enum(['mq', 'pubsub', 'campus']);
+export type EventLab = z.infer<typeof eventLabSchema>;
+
+/**
+ * Every event carries a run ID. Portal events have no run: they belong to one enrollment period,
+ * so this constant stands in and the per-run uniqueness rules become per-semester rules.
+ */
+export const CAMPUS_PERIOD_ID = '5f0b7a52-3d0e-4c8e-9a51-20262027a001';
 
 const boundedId = z.string().min(1).max(64);
 
@@ -14,7 +25,7 @@ export const studentEnrolledEventSchema = z.object({
   eventType: z.literal('student.enrolled'),
   eventVersion: z.literal(1),
   runId: z.uuid(),
-  lab: labSchema,
+  lab: eventLabSchema,
   source: z.literal('academic-service'),
   occurredAt: z.iso.datetime({ offset: true }),
   payload: z.object({
@@ -41,7 +52,7 @@ const uuidOrNull = (value: unknown): string | null => {
  * Parse an AMQP body. On failure, IDs are returned only when the body really
  * carries valid ones: an invalid message never gets a fabricated ID.
  */
-export function parseStudentEnrolled(content: Buffer, expectedLab: Lab): ParsedEvent {
+export function parseStudentEnrolled(content: Buffer, expectedLab: EventLab): ParsedEvent {
   let body: unknown;
   try {
     body = JSON.parse(content.toString('utf8'));

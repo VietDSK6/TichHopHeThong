@@ -1,7 +1,7 @@
 # CampusFlow — Repository Instructions
 
 ## Mission
-Implement a real, reproducible RabbitMQ integration lab for PTIT's System Integration course, topic 07. Optimize for correctness, explainability, test evidence and a polished but lightweight dashboard. Do not build a full student management product.
+Implement a real, reproducible RabbitMQ integration lab for PTIT's System Integration course, topic 07. Optimize for correctness, explainability, test evidence and a polished but lightweight dashboard. Do not build a full student management product. Exception approved by the team on 2026-11-24: the small portal described in `docs/decisions/0005-portal.md`, which must not change the two labs.
 
 ## Read before writing code
 Read `docs/00-ASSIGNMENT.md`, `01-PRD.md`, `02-SCOPE-AND-ROADMAP.md`, then all relevant docs in order. Assignment requirements are authoritative; design decisions may be changed only with explicit rationale and updated docs. In an existing repo, inspect git status, architecture, lockfiles, scripts and instructions; do not overwrite unrelated code/config or reset user changes.

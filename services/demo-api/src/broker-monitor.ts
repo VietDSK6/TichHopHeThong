@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import {
   BASE_PUBSUB_DESTINATIONS,
+  CAMPUS_DESTINATIONS,
   destinationFromPubsubQueue,
   LAB_EXCHANGES,
   MQ_QUEUE,
   pubsubQueueFor,
-  type Lab,
+  type EventLab,
 } from '@campusflow/event-contracts';
 
 const bindingsSchema = z.array(
@@ -36,7 +37,7 @@ export interface QueueMetric {
 }
 
 export interface TopologySnapshot {
-  lab: Lab;
+  lab: EventLab;
   vhost: string;
   exchange: string;
   exchangeType: string;
@@ -49,13 +50,14 @@ export interface TopologySnapshot {
   stale: boolean;
 }
 
-const requiredQueues: Record<Lab, string[]> = {
+const requiredQueues: Record<EventLab, string[]> = {
   mq: [MQ_QUEUE],
   pubsub: BASE_PUBSUB_DESTINATIONS.map(pubsubQueueFor),
+  campus: CAMPUS_DESTINATIONS.map(pubsubQueueFor),
 };
 
-const destinationOf = (lab: Lab, queue: string): string | null => {
-  if (lab === 'pubsub') return destinationFromPubsubQueue(queue);
+const destinationOf = (lab: EventLab, queue: string): string | null => {
+  if (lab !== 'mq') return destinationFromPubsubQueue(queue);
   return queue === MQ_QUEUE ? 'finance' : null;
 };
 
@@ -64,7 +66,7 @@ export class BrokerMonitor {
   readonly #baseUrl: string;
   readonly #authorization: string;
   readonly #cacheMs: number;
-  #last = new Map<Lab, { at: number; snapshot: TopologySnapshot }>();
+  #last = new Map<EventLab, { at: number; snapshot: TopologySnapshot }>();
 
   constructor(baseUrl: string, user: string, password: string, cacheMs = 1_000) {
     this.#baseUrl = baseUrl;
@@ -73,7 +75,7 @@ export class BrokerMonitor {
   }
 
   /** For decisions such as starting a run: reads the broker now, or throws. */
-  async fresh(lab: Lab): Promise<TopologySnapshot> {
+  async fresh(lab: EventLab): Promise<TopologySnapshot> {
     const { vhost, exchange, type } = LAB_EXCHANGES[lab];
     const name = encodeURIComponent(vhost);
     const [bindings, queues, consumers] = await Promise.all([
@@ -112,7 +114,7 @@ export class BrokerMonitor {
   }
 
   /** For display: never throws. Old counters are nulled rather than shown as current. */
-  async observe(lab: Lab): Promise<TopologySnapshot> {
+  async observe(lab: EventLab): Promise<TopologySnapshot> {
     const last = this.#last.get(lab);
     if (last && Date.now() - last.at < this.#cacheMs) return last.snapshot;
     try {

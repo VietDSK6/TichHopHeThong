@@ -19,5 +19,10 @@
 - Broker outage: fail/unknown publication explicitly; do not say all publishes succeeded. A confirm timeout can be ambiguous. Re-publish same ID only as an explicit retry with idempotent consumers. Full transactional outbox is out of scope; keep persisted publication intent/state for diagnosis and document the crash gap.
 - Do not guarantee global processing order. Durable queues and persistent messages improve recovery, not a blanket guarantee against all loss. Single broker is a single point of failure.
 
+## Portal rules (ADR 0005)
+- BR-07: một sinh viên đăng ký một môn tối đa một lần mỗi học kỳ; tối đa 24 tín chỉ (giả lập). Yêu cầu lặp cùng `clientRequestId` trả về cùng đăng ký.
+- BR-08: đăng ký được lưu ngay cả khi broker hỏng; Academic tự gửi lại **cùng event ID** tới khi được confirm. Quy tắc gửi lại thủ công ở trên chỉ áp dụng cho hai lab.
+- BR-09: chọn vai trong cổng không phải kiểm soát truy cập.
+
 ## Metrics rules
 `published_confirmed` counts unique confirmed event IDs; `successful_outcomes` counts unique `(event_id,destination)` commits (destination=finance for MQ, subscriber name for Pub/Sub). `delivery_attempts` includes redeliveries; `duplicate_skipped` is not another successful business outcome. `expected_outcomes = N × number of destinations snapshotted at run start`, 1 for MQ. Compare only confirmed and complete runs for benchmark. Do not add ready/unacked snapshot counts to historical counters as if disjoint.

@@ -34,6 +34,25 @@ x-finance-env: &finance-env
   LOG_SHIP_URL: http://demo-api:3001/internal/logs
   PRICE_PER_CREDIT_VND: ${PRICE_PER_CREDIT_VND:-500000}
 
+x-finance-campus: &finance-campus
+  <<: *service
+  build:
+    context: .
+    target: service
+    args: { SERVICE_DIR: services/finance }
+  volumes:
+    - finance-campus-data:/data
+
+x-campus-env: &campus-env
+  <<: *broker-env
+  MODE: campus
+  LOG_SHIP_URL: http://demo-api:3001/internal/logs
+
+x-finance-campus-env: &finance-campus-env
+  <<: *campus-env
+  DB_PATH: /data/finance.db
+  PRICE_PER_CREDIT_VND: ${PRICE_PER_CREDIT_VND:-500000}
+
 services:
   rabbitmq:
     image: rabbitmq:4.3.8-management
@@ -148,6 +167,49 @@ services:
     volumes:
       - lms-data:/data
 
+  # Portal (ADR 0005): the same applications on their own vhost and databases.
+  finance-campus-1:
+    <<: *finance-campus
+    environment: { <<: *finance-campus-env, WORKER_ID: finance-campus-1 }
+
+  finance-campus-2:
+    <<: *finance-campus
+    environment: { <<: *finance-campus-env, WORKER_ID: finance-campus-2 }
+
+  finance-campus-3:
+    <<: *finance-campus
+    environment: { <<: *finance-campus-env, WORKER_ID: finance-campus-3 }
+
+  notification-campus:
+    <<: *service
+    build:
+      context: .
+      target: service
+      args: { SERVICE_DIR: services/notification }
+    environment: { <<: *campus-env, WORKER_ID: notification-campus, DB_PATH: /data/notification.db }
+    volumes:
+      - notification-campus-data:/data
+
+  analytics-campus:
+    <<: *service
+    build:
+      context: .
+      target: service
+      args: { SERVICE_DIR: services/analytics }
+    environment: { <<: *campus-env, WORKER_ID: analytics-campus, DB_PATH: /data/analytics.db }
+    volumes:
+      - analytics-campus-data:/data
+
+  lms-campus:
+    <<: *service
+    build:
+      context: .
+      target: service
+      args: { SERVICE_DIR: services/lms }
+    environment: { <<: *campus-env, WORKER_ID: lms-campus, DB_PATH: /data/lms.db }
+    volumes:
+      - lms-campus-data:/data
+
   demo-api:
     <<: *service
     build:
@@ -179,4 +241,8 @@ volumes:
   notification-data:
   analytics-data:
   lms-data:
+  finance-campus-data:
+  notification-campus-data:
+  analytics-campus-data:
+  lms-campus-data:
   monitoring-data:

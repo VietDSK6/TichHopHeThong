@@ -4,13 +4,14 @@ import {
   LAB_EXCHANGES,
   pageQuerySchema,
   type ConsumerStatus,
-  type Lab,
+  type EventLab,
   type Outcome,
   type StudentEnrolledEvent,
 } from '@campusflow/event-contracts';
 import { ConsumerRuntime, type AttemptContext, type Channel } from '@campusflow/rabbitmq-client';
 import { brokerEnv, parseEnv, testGatesEnv, toBroker } from './env.ts';
 import { closeServer, createApp, HttpError, listen, validate } from './http.ts';
+import type { Express } from 'express';
 import { processOnce } from './idempotency.ts';
 import { EventLogger } from './logger.ts';
 import { onShutdown } from './shutdown.ts';
@@ -21,7 +22,7 @@ export interface ConsumerServiceDefinition {
   service: string;
   /** Business destination counted once per event, e.g. `finance`. */
   destination: string;
-  lab: Lab;
+  lab: EventLab;
   queue: string;
   assertTopology(channel: Channel): Promise<void>;
   migrations: readonly string[];
@@ -32,6 +33,8 @@ export interface ConsumerServiceDefinition {
   ): { effectId: string; details: Record<string, unknown> };
   /** The business record, for the event explorer and reconciliation. */
   readRecord(db: Database, runId: string, eventId: string): Record<string, unknown> | null;
+  /** More endpoints over this service's own database, e.g. what the portal reads. */
+  routes?(app: Express, db: Database): void;
   /** Non-secret configuration worth recording with a run. */
   config?: Record<string, unknown>;
 }
@@ -140,6 +143,7 @@ export async function runConsumerService(definition: ConsumerServiceDefinition):
       }));
       res.json({ items, next: Number(rows.at(-1)?.['seq'] ?? cursor) });
     });
+    definition.routes?.(routes, db);
     routes.get('/outcomes/:runId/:eventId', (req, res) => {
       const { runId, eventId } = validate(outcomeParams, req.params);
       const record = definition.readRecord(db, runId, eventId);

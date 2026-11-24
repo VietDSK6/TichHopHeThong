@@ -21,7 +21,7 @@ JSON UTF-8, content type `application/json`, AMQP `messageId = eventId`, `type =
   }
 }
 ```
-`lab` enum mq/pubsub, source literal, eventType literal, version literal 1, UUIDs as above, bounded nonempty IDs, credits integer 1..6, timestamp valid with timezone. Unknown event version/type is rejected; additive optional fields may be tolerated deliberately. Run ID in headers optional for operational correlation; body authoritative; never accept inconsistent lab. Do not put fee or notification business decisions in publisher payload.
+`lab` enum mq/pubsub/campus (campus: portal, with `runId` = `CAMPUS_PERIOD_ID`), source literal, eventType literal, version literal 1, UUIDs as above, bounded nonempty IDs, credits integer 1..6, timestamp valid with timezone. Unknown event version/type is rejected; additive optional fields may be tolerated deliberately. Run ID in headers optional for operational correlation; body authoritative; never accept inconsistent lab. Do not put fee or notification business decisions in publisher payload.
 
 ## DB ownership and minimal schema
 All service DBs are separate SQLite files. Finance workers in MQ share one finance-mq DB volume (single host), not one DB each. Separate finance-pubsub DB. Enable WAL, busy timeout, short write transactions. No cross-service SQL access for business logic. All tables have timestamps where relevant; store money as integer VND.
@@ -39,6 +39,7 @@ All service DBs are separate SQLite files. Finance workers in MQ share one finan
 | Each consumer | processed_events | run_id, event_id, effect_id, worker_id, attempt_id, committed_at; PK run/event |
 | Monitoring | runs | run_id PK, lab, config_json, expected_destinations_json, state, created_at, started_at, finished_at |
 | Academic | publish_jobs | run_id PK, lab, requested, delay_ms, state (running/done/cancelled) |
+| Academic | campus_enrollments, campus_publications | portal only; unique student/course/semester, unique client_request_id; publication state, attempts, next_attempt_at |
 | Monitoring | observed_publications, observed_outcomes | copies pulled over HTTP from Academic and the consumers; outcomes PK run/event/destination |
 | Monitoring | log_drops | service, dropped, received_at: log records a sender had to discard |
 | Monitoring | event_logs | log_id PK, seq monotonic, run_id, event_id nullable, service, worker_id nullable, attempt_id nullable, stage, at, details_json |

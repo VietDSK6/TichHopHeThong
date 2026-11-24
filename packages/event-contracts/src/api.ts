@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { labSchema, studentEnrolledEventSchema } from './event.ts';
+import { eventLabSchema, labSchema, studentEnrolledEventSchema } from './event.ts';
 
 /** Internal HTTP contracts between demo-api, Academic and the consumers. */
 
@@ -75,7 +75,7 @@ export const consumerStateSchema = z.enum([
 export const consumerStatusSchema = z.object({
   service: z.string(),
   workerId: z.string(),
-  lab: labSchema,
+  lab: eventLabSchema,
   destination: z.string(),
   queue: z.string(),
   state: consumerStateSchema,
@@ -93,3 +93,58 @@ export const pageQuerySchema = z.object({
   cursor: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().min(1).max(500).default(500),
 });
+
+// Portal: what the services answer about their own data.
+
+export const campusEnrollmentSchema = z.object({
+  enrollmentId: z.uuid(),
+  eventId: z.uuid(),
+  studentId: z.string(),
+  studentName: z.string(),
+  courseId: z.string(),
+  courseTitle: z.string(),
+  credits: z.int(),
+  semester: z.string(),
+  enrolledAt: timestamp,
+  /** queued: stored, and Academic keeps trying to publish it. */
+  delivery: z.enum(['confirmed', 'queued']),
+  attempts: z.int(),
+  deliveryError: z.string().nullable(),
+});
+export type CampusEnrollment = z.infer<typeof campusEnrollmentSchema>;
+
+export const campusFeeSchema = z.object({
+  feeId: z.string(),
+  eventId: z.uuid(),
+  studentId: z.string(),
+  amountVnd: z.int(),
+  status: z.literal('UNPAID'),
+  createdAt: timestamp,
+});
+export type CampusFee = z.infer<typeof campusFeeSchema>;
+
+export const campusNotificationSchema = z.object({
+  notificationId: z.string(),
+  eventId: z.uuid(),
+  studentId: z.string(),
+  title: z.string(),
+  body: z.string(),
+  createdAt: timestamp,
+  readAt: timestamp.nullable(),
+});
+export type CampusNotification = z.infer<typeof campusNotificationSchema>;
+
+export const campusMembershipSchema = z.object({
+  memberId: z.string(),
+  eventId: z.uuid(),
+  studentId: z.string(),
+  courseId: z.string(),
+  createdAt: timestamp,
+});
+export type CampusMembership = z.infer<typeof campusMembershipSchema>;
+
+export const campusStatsSchema = z.object({
+  total: z.int(),
+  courses: z.array(z.object({ courseId: z.string(), registrations: z.int() })),
+});
+export type CampusStats = z.infer<typeof campusStatsSchema>;

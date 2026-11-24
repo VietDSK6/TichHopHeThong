@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { ConsumerStatus, Lab } from '@campusflow/event-contracts';
+import type { ConsumerStatus, EventLab, Lab } from '@campusflow/event-contracts';
 import { errorMessage } from '@campusflow/rabbitmq-client';
 import { HttpError, type EventLogger } from '@campusflow/service-kit';
 import type { BrokerMonitor, TopologySnapshot } from './broker-monitor.ts';
@@ -37,7 +37,7 @@ export class RunEngine {
   #cursors = new Map<string, number>();
   /** Runs in the middle of a retry request: the tick must not judge them on old facts. */
   #held = new Set<string>();
-  #statusCache = new Map<Lab, { at: number; value: Promise<ServiceStatus[]> }>();
+  #statusCache = new Map<EventLab, { at: number; value: Promise<ServiceStatus[]> }>();
   /** Runs whose last refresh could not reach every source. */
   #incomplete = new Set<string>();
 
@@ -159,12 +159,12 @@ export class RunEngine {
     return this.require(runId);
   }
 
-  metrics(lab: Lab): Promise<TopologySnapshot> {
+  metrics(lab: EventLab): Promise<TopologySnapshot> {
     return this.#broker.observe(lab);
   }
 
   /** Shared by all streams, so that more viewers do not mean more polling. */
-  serviceStatuses(lab: Lab, maxAgeMs = 1_000): Promise<ServiceStatus[]> {
+  serviceStatuses(lab: EventLab, maxAgeMs = 1_000): Promise<ServiceStatus[]> {
     const cached = this.#statusCache.get(lab);
     if (cached && Date.now() - cached.at < maxAgeMs) return cached.value;
     const value = Promise.all(

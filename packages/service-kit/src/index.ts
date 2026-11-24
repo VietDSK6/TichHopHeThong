@@ -7,3 +7,4 @@ export * from './idempotency.ts';
 export * from './logger.ts';
 export * from './shutdown.ts';
 export * from './sqlite.ts';
+export * from './subscriber-role.ts';
