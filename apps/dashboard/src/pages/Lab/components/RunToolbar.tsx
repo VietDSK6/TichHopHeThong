@@ -1,6 +1,7 @@
 import ButtonExtend from '@/components/ButtonExtend';
 import { cancelRun, exportUrl, postRun, retryPublications, startRun } from '@/services/Run';
 import { COUNT_OPTIONS, DELAY_OPTIONS, isActive, RETRYABLE_STATES } from '@/services/Run/constant';
+import { download } from '@/utils/download';
 import { DownloadOutlined, PlayCircleOutlined, RedoOutlined, StopOutlined } from '@ant-design/icons';
 import { useIntl, useModel } from '@umijs/max';
 import { AutoComplete, Button, Dropdown, Flex, Form, Popconfirm, Select } from 'antd';
@@ -133,11 +134,8 @@ const RunToolbar: React.FC<IProps> = ({ lab, summary }) => {
 							menu={{
 								items: (['json', 'csv'] as const).map((format) => ({
 									key: format,
-									label: (
-										<a href={exportUrl(runId, format)} download>
-											{t('export')} {format.toUpperCase()}
-										</a>
-									),
+									label: `${t('export')} ${format.toUpperCase()}`,
+									onClick: () => void download(exportUrl(runId, format)),
 								})),
 							}}
 						>

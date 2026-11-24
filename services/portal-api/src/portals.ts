@@ -8,7 +8,7 @@ import {
   type SiteConfig,
   type TokenVerifier,
 } from '@campusflow/web';
-import { base, financeRoutes, studentRoutes, trainingRoutes } from './routes.ts';
+import { base, commonRoutes, financeRoutes, studentRoutes, trainingRoutes } from './routes.ts';
 import type { Sources } from './sources.ts';
 
 const ROUTES = { student: studentRoutes, finance: financeRoutes, training: trainingRoutes };
@@ -30,6 +30,7 @@ export function portalApp(
   return createApp((app) => {
     app.use(localOnly(ssoOrigin));
     app.use(base, requireAccess(verifier, { clients: [clientId], role }));
+    commonRoutes(app, sources);
     ROUTES[kind](app, sources);
     app.use('/api', () => {
       throw new HttpError(404, 'NOT_FOUND', 'No such endpoint in this portal');

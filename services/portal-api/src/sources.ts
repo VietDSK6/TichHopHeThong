@@ -122,6 +122,14 @@ export class Sources {
     this.#urls = urls;
   }
 
+  async messagingReady(): Promise<boolean> {
+    const health = await call(
+      'Academic',
+      z.object({ publisherReady: z.object({ campus: z.boolean() }) }),
+      `${this.#urls.academic}/health`,
+    );
+    return health.publisherReady.campus;
+  }
   students() {
     return call('Academic', list(studentSchema), `${this.#urls.academic}/students?limit=500`);
   }

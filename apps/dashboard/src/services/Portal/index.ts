@@ -38,3 +38,7 @@ export async function getRecentEnrollments(params: { limit: number; offset: numb
 		})
 	).data;
 }
+
+export async function getStatus() {
+	return (await axios.get<Portal.IStatus>(`${url}/status`, silent)).data;
+}

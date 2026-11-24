@@ -10,8 +10,7 @@ import Unavailable from '../components/Unavailable';
 
 const NotificationsPage = () => {
 	const intl = useIntl();
-	const { role } = useModel('portal');
-	const studentId = role?.kind === 'student' ? role.studentId : '';
+	const { studentId } = useModel('auth');
 	const { data, failed, reload } = usePolling(() => getOverview(studentId), 4_000, !!studentId);
 	const [marking, setMarking] = useState<string>();
 	const t = (id: string) => intl.formatMessage({ id: `portal.notifications.${id}` });

@@ -13,8 +13,7 @@ import Unavailable from '../components/Unavailable';
 
 const StudentPage = () => {
 	const intl = useIntl();
-	const { role } = useModel('portal');
-	const studentId = role?.kind === 'student' ? role.studentId : '';
+	const { studentId } = useModel('auth');
 	const [pending, setPending] = useState(false);
 	const { data, failed } = usePolling(() => getOverview(studentId), pending ? 1_000 : 4_000, !!studentId);
 	const catalog = usePolling(getCatalog, 30_000);

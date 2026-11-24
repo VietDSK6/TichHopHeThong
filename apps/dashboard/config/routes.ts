@@ -1,11 +1,11 @@
 export default [
-	{ path: '/', redirect: '/portal' },
+	{ path: '/', layout: false, component: 'Home' },
+	{ path: '/auth/callback', layout: false, component: 'Auth/Callback' },
 	{
 		path: '/portal',
 		layout: false,
 		component: 'Portal/Layout',
 		routes: [
-			{ path: '', component: 'Portal' },
 			{ path: 'student', component: 'Portal/Student' },
 			{ path: 'student/register', component: 'Portal/Student/Register' },
 			{ path: 'student/notifications', component: 'Portal/Student/Notifications' },

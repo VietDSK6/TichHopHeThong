@@ -6,6 +6,7 @@ import TableBase from '@/components/Table';
 import { usePolling } from '@/hooks/usePolling';
 import { exportUrl, getRun, getRuns } from '@/services/Run';
 import { configDifferences, configOf, speedComparable, timingProblems } from '@/utils/compare';
+import { download } from '@/utils/download';
 import { formatCount, formatMs } from '@/utils/format';
 import { DownloadOutlined } from '@ant-design/icons';
 import { useIntl, useSearchParams } from '@umijs/max';
@@ -82,7 +83,7 @@ const ComparisonPage = () => {
 									key={format}
 									size='small'
 									icon={<DownloadOutlined />}
-									href={exportUrl(runId, format)}
+									onClick={() => void download(exportUrl(runId, format))}
 									aria-label={`${format.toUpperCase()} ${t(`run.${key}`)}`}
 								>
 									{format.toUpperCase()}

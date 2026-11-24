@@ -82,5 +82,8 @@ declare namespace Portal {
 		courses: IPart<ICourse[]>;
 	}
 
-	export type TRole = { kind: 'student'; studentId: string } | { kind: 'finance' } | { kind: 'training' };
+	export interface IStatus {
+		/** Can Academic hand events to the broker right now? */
+		messaging: boolean;
+	}
 }

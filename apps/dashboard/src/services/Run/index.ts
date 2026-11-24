@@ -36,4 +36,4 @@ export async function getEvent(runId: string, eventId: string) {
 }
 
 export const exportUrl = (runId: string, format: 'json' | 'csv') => `${url}/${runId}/export?format=${format}`;
-export const streamUrl = (runId: string, afterSeq: number) => `${url}/${runId}/stream?afterSeq=${afterSeq}`;
+export const streamUrl = (runId: string) => `${url}/${runId}/stream`;

@@ -16,6 +16,14 @@ const pageQuery = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 });
 
+/** Same for every portal: can events leave Academic at the moment? */
+export function commonRoutes(app: Express, sources: Sources): void {
+  app.get(`${base}/status`, async (_req, res) => {
+    const ready = await part(sources.messagingReady());
+    res.json({ messaging: ready.available && ready.data });
+  });
+}
+
 /** A student sees and changes only their own data. */
 export function studentRoutes(app: Express, sources: Sources): void {
   app.get(`${base}/courses`, async (_req, res) => {

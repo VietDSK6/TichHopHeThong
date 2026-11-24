@@ -1,12 +1,15 @@
+import AppSwitcher from '@/components/AppSwitcher';
+import SignOutButton from '@/components/SignOutButton';
+import AuthGate from '@/components/AuthGate';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { usePolling } from '@/hooks/usePolling';
 import { getOverview } from '@/services/Portal';
-import { ExperimentOutlined, UserSwitchOutlined } from '@ant-design/icons';
-import { history, Link, Navigate, Outlet, SelectLang, useIntl, useLocation, useModel } from '@umijs/max';
-import { Alert, Badge, Button, Space } from 'antd';
+import { getSite } from '@/utils/auth';
+import { Link, Navigate, Outlet, SelectLang, useIntl, useLocation, useModel } from '@umijs/max';
+import { Alert, Badge, Space } from 'antd';
 import './components/portal.less';
 
-const MENU: Record<Portal.TRole['kind'], { path: string; id: string }[]> = {
+const MENU: Record<Exclude<Site.TPortal, 'lab'>, { path: string; id: string }[]> = {
 	student: [
 		{ path: '/portal/student', id: 'mine' },
 		{ path: '/portal/student/register', id: 'register' },
@@ -16,98 +19,79 @@ const MENU: Record<Portal.TRole['kind'], { path: string; id: string }[]> = {
 	training: [{ path: '/portal/training', id: 'training' }],
 };
 
-/** Frame of the portal: who is acting, where they can go, and whether anything is down. */
+/** Connection problems of the integration behind the portal. Needs a signed-in person. */
+const StatusBanner = () => {
+	const intl = useIntl();
+	const { status, apiDown } = useModel('portalStatus');
+	const kind = apiDown ? 'apiDown' : status && !status.messaging ? 'interrupted' : undefined;
+	if (!kind) return null;
+	return (
+		<Alert
+			role='alert'
+			type={kind === 'apiDown' ? 'error' : 'warning'}
+			showIcon
+			style={{ marginBottom: 12 }}
+			message={intl.formatMessage({ id: `portal.${kind}.title` })}
+			description={intl.formatMessage({ id: `portal.${kind}.description` })}
+		/>
+	);
+};
+
+/** Frame of one portal: who is signed in, where they can go, and the other portals. */
 const PortalLayout = () => {
 	const intl = useIntl();
 	const { pathname } = useLocation();
-	const { role, choose } = useModel('portal');
-	const { health, apiDown } = useModel('health');
-	const studentId = role?.kind === 'student' ? role.studentId : undefined;
-	const overview = usePolling(() => getOverview(studentId ?? ''), 5_000, !!studentId);
+	const site = getSite();
+	const { user, username, studentId } = useModel('auth');
+	const isStudent = site.portal === 'student' && !!user && !!studentId;
+	const overview = usePolling(() => getOverview(studentId), 5_000, isStudent);
 	const t = (id: string, values?: Record<string, string>) => intl.formatMessage({ id: `portal.${id}` }, values);
 
+	if (site.portal === 'lab') return <Navigate to='/' replace />;
+	const menu = MENU[site.portal];
 	const path = pathname.replace(/\/+$/, '');
-	const home = path === '/portal';
-	const allowed = role ? MENU[role.kind].some((item) => item.path === path) : false;
-	if (!home && !allowed) return <Navigate to={role ? (MENU[role.kind][0]?.path ?? '/portal') : '/portal'} replace />;
+	if (!menu.some((item) => item.path === path)) return <Navigate to={`/portal/${site.portal}`} replace />;
 
 	const notifications = overview.data?.notifications;
 	const unread = notifications?.available ? notifications.data.filter((item) => !item.readAt).length : 0;
-	const interrupted = health?.brokerManagement === 'unreachable' || health?.academic === 'unreachable';
 
 	return (
 		<div className='portal-root'>
 			<header className='portal-header'>
-				<Link to='/portal' className='app-title'>
-					CampusFlow
+				<Link to={`/portal/${site.portal}`} className='app-title'>
+					CampusFlow · {intl.formatMessage({ id: `site.${site.portal}` })}
 				</Link>
-				{role && !home ? (
-					<nav aria-label={t('nav')}>
-						<ul>
-							{MENU[role.kind].map((item) => (
-								<li key={item.path}>
-									<Link to={item.path} aria-current={item.path === path ? 'page' : undefined}>
-										{t(`menu.${item.id}`)}
-										{item.id === 'notifications' && unread > 0 && (
-											<>
-												{' '}
-												<Badge count={unread} size='small' title='' color='#a8071a' />
-												<span className='visually-hidden'>{t('unread', { count: String(unread) })}</span>
-											</>
-										)}
-									</Link>
-								</li>
-							))}
-						</ul>
-					</nav>
-				) : (
-					<span style={{ flex: 1 }} />
-				)}
+				<nav aria-label={t('nav')}>
+					<ul>
+						{menu.map((item) => (
+							<li key={item.path}>
+								<Link to={item.path} aria-current={item.path === path ? 'page' : undefined}>
+									{t(`menu.${item.id}`)}
+									{item.id === 'notifications' && unread > 0 && (
+										<>
+											{' '}
+											<Badge count={unread} size='small' title='' color='#a8071a' />
+											<span className='visually-hidden'>{t('unread', { count: String(unread) })}</span>
+										</>
+									)}
+								</Link>
+							</li>
+						))}
+					</ul>
+				</nav>
 				<Space wrap>
-					{role && !home && (
-						<>
-							<span>{studentId ?? t(`role.${role.kind}`)}</span>
-							<Button
-								icon={<UserSwitchOutlined />}
-								onClick={() => {
-									choose(undefined);
-									history.push('/portal');
-								}}
-							>
-								{t('switchRole')}
-							</Button>
-						</>
-					)}
-					<Button icon={<ExperimentOutlined />} onClick={() => history.push('/dashboard')}>
-						{t('lab')}
-					</Button>
+					{username && <span>{username}</span>}
+					<AppSwitcher />
+					{user && <SignOutButton />}
 					<SelectLang />
 				</Space>
 			</header>
 			<main className='portal-main'>
-				{apiDown ? (
-					<Alert
-						role='alert'
-						type='error'
-						showIcon
-						style={{ marginBottom: 12 }}
-						message={t('apiDown.title')}
-						description={t('apiDown.description')}
-					/>
-				) : (
-					interrupted && (
-						<Alert
-							role='alert'
-							type='warning'
-							showIcon
-							style={{ marginBottom: 12 }}
-							message={t('interrupted.title')}
-							description={t('interrupted.description')}
-						/>
-					)
-				)}
 				<ErrorBoundary>
-					<Outlet />
+					<AuthGate>
+						<StatusBanner />
+						<Outlet />
+					</AuthGate>
 				</ErrorBoundary>
 			</main>
 		</div>

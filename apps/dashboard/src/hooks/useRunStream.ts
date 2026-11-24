@@ -1,5 +1,6 @@
 import { STALE_AFTER_MS } from '@/services/base/constant';
 import { getRun, streamUrl } from '@/services/Run';
+import { openStream } from '@/utils/sse';
 import { firstCursor, isStale, mergeLogs } from '@/utils/stream';
 import { useEffect, useState } from 'react';
 
@@ -27,7 +28,7 @@ export function useRunStream(runId: string | undefined): RunStream {
 		setState(EMPTY);
 		if (!runId) return undefined;
 		let active = true;
-		let source: EventSource | undefined;
+		let source: { close: () => void } | undefined;
 		let cursor = 0;
 		let lastMessageAt: number | null = Date.now();
 		let pending: Run.ILog[] = [];
@@ -47,23 +48,25 @@ export function useRunStream(runId: string | undefined): RunStream {
 
 		const open = () => {
 			close();
-			const stream = new EventSource(streamUrl(runId, cursor));
-			source = stream;
-			const on = (event: string, apply: (data: never) => void) =>
-				stream.addEventListener(event, (message) => {
-					if (!active) return;
-					lastMessageAt = Date.now();
-					apply(JSON.parse((message as MessageEvent<string>).data) as never);
-				});
-			on('log', (log: Run.ILog) => {
-				cursor = Math.max(cursor, log.seq);
-				pending.push(log);
+			source = openStream(streamUrl(runId), cursor, ({ event, data }) => {
+				if (!active) return;
+				lastMessageAt = Date.now();
+				if (event === 'log') {
+					const log = JSON.parse(data) as Run.ILog;
+					cursor = Math.max(cursor, log.seq);
+					pending.push(log);
+				} else if (event === 'summary') {
+					const summary = JSON.parse(data) as Run.ISummary;
+					setState((old) => ({ ...old, summary }));
+				} else if (event === 'metrics') {
+					const metrics = JSON.parse(data) as Lab.ITopology;
+					setState((old) => ({ ...old, metrics }));
+				} else if (event === 'service_status') {
+					const services = JSON.parse(data) as Lab.IService[];
+					setState((old) => ({ ...old, services }));
+				}
+				// Anything else, such as ping, only proves that the stream is alive.
 			});
-			on('ping', () => undefined);
-			on('summary', (summary: Run.ISummary) => setState((old) => ({ ...old, summary })));
-			on('metrics', (metrics: Lab.ITopology) => setState((old) => ({ ...old, metrics })));
-			on('service_status', (services: Lab.IService[]) => setState((old) => ({ ...old, services })));
-			// The browser reconnects by itself with Last-Event-ID; the stale marker covers the gap.
 		};
 
 		const begin = async () => {

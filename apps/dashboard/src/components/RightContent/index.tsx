@@ -1,10 +1,12 @@
-import { HomeOutlined } from '@ant-design/icons';
-import { history, SelectLang, useIntl, useModel } from '@umijs/max';
-import { Badge, Button, Space } from 'antd';
+import AppSwitcher from '@/components/AppSwitcher';
+import SignOutButton from '@/components/SignOutButton';
+import { SelectLang, useIntl, useModel } from '@umijs/max';
+import { Badge, Space } from 'antd';
 
 const RightContent = () => {
 	const intl = useIntl();
 	const { health, apiDown } = useModel('health');
+	const { user, username } = useModel('auth');
 	const brokerOk = !apiDown && health?.brokerManagement === 'ok';
 	const known = apiDown || health !== undefined;
 	return (
@@ -15,9 +17,9 @@ const RightContent = () => {
 					id: !known ? 'global.broker.unknown' : brokerOk ? 'global.broker.ok' : 'global.broker.down',
 				})}
 			/>
-			<Button icon={<HomeOutlined />} onClick={() => history.push('/portal')}>
-				{intl.formatMessage({ id: 'global.portal' })}
-			</Button>
+			{username && <span>{username}</span>}
+			<AppSwitcher />
+			{user && <SignOutButton />}
 			<SelectLang />
 		</Space>
 	);

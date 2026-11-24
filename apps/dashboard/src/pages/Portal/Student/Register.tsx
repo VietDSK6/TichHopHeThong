@@ -14,8 +14,7 @@ import Unavailable from '../components/Unavailable';
 const RegisterPage = () => {
 	const intl = useIntl();
 	const { message } = App.useApp();
-	const { role } = useModel('portal');
-	const studentId = role?.kind === 'student' ? role.studentId : '';
+	const { studentId } = useModel('auth');
 	const catalog = usePolling(getCatalog, 5_000);
 	const overview = usePolling(() => getOverview(studentId), 5_000, !!studentId);
 	const [submitting, setSubmitting] = useState<string>();
