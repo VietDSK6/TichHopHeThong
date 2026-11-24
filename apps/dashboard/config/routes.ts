@@ -6,5 +6,6 @@ export default [
 	{ path: '/pubsub', name: 'PubSub', icon: 'DeploymentUnitOutlined', component: 'Lab/PubSub' },
 	{ path: '/events', name: 'EventExplorer', icon: 'FileSearchOutlined', component: 'EventExplorer' },
 	{ path: '/faults', name: 'FaultSimulation', icon: 'ThunderboltOutlined', component: 'FaultSimulation' },
+	{ path: '/compare', name: 'Comparison', icon: 'BarChartOutlined', component: 'Comparison' },
 	{ path: '/*', component: '404' },
 ];

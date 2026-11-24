@@ -33,6 +33,7 @@ declare namespace Run {
 		firstConfirmedAt: string | null;
 		lastCommitAt: string | null;
 		startToLastCommitMs: number | null;
+		firstConfirmToLastCommitMs: number | null;
 		throughputPerSecond: number | null;
 		latencyP50Ms: number | null;
 		latencyP95Ms: number | null;
@@ -43,7 +44,13 @@ declare namespace Run {
 		lab: Base.TLab;
 		state: TState;
 		reason: string | null;
-		config: { count: number; delayMs: number; residualAtStart?: boolean };
+		config: {
+			count: number;
+			delayMs: number;
+			residualAtStart?: boolean;
+			/** Consumers as they reported themselves at start; null for one that did not answer. */
+			services?: Record<string, { state?: string; prefetch?: number } | null>;
+		};
 		createdAt: string;
 		startedAt: string | null;
 		finishedAt: string | null;

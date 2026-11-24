@@ -16,6 +16,7 @@
     "build": "node scripts/bundle.ts --all && pnpm --filter @campusflow/dashboard build",
     "test:clean": "node tests/support/clean.ts",
     "smoke": "node --env-file=.env experiments/smoke.ts",
+    "benchmark": "node --env-file=.env experiments/benchmark.ts",
     "dev:dashboard": "pnpm --filter @campusflow/dashboard dev",
     "demo": "node --env-file=.env experiments/demo.ts",
     "lms-proof": "node --env-file=.env experiments/lms-proof.ts"

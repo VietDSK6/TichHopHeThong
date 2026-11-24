@@ -5,4 +5,5 @@ export default {
 	'menu.PubSub': 'Pub/Sub Lab',
 	'menu.EventExplorer': 'Tra cứu sự kiện',
 	'menu.FaultSimulation': 'Mô phỏng sự cố',
+	'menu.Comparison': 'So sánh',
 };

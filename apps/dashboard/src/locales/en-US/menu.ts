@@ -5,4 +5,5 @@ export default {
 	'menu.PubSub': 'Pub/Sub Lab',
 	'menu.EventExplorer': 'Event Explorer',
 	'menu.FaultSimulation': 'Fault Simulation',
+	'menu.Comparison': 'Comparison',
 };

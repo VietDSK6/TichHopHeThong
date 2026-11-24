@@ -34,7 +34,7 @@ TypeScript monorepo, React (UmiJS Max + Ant Design 5), Express, RabbitMQ/amqplib
 Các yêu cầu chính thức nằm trong 00-ASSIGNMENT; mọi số lượng test, UI, công nghệ cụ thể và kế hoạch khác là đề xuất thiết kế của nhóm, không phải yêu cầu bổ sung của giảng viên.
 
 ## Trạng thái hiện thực
-Đã có: nền tảng (Phase 1), MQ Lab (Phase 2, T01–T05), Pub/Sub Lab và LMS (Phase 3, T06–T09), kiểm thử độ tin cậy T10–T13, SSE, export và dashboard (trừ trang so sánh). Chưa có: benchmark và so sánh (Phase 5). Các quyết định thiết kế: `docs/decisions/`.
+Đã có: nền tảng (Phase 1), MQ Lab (Phase 2, T01–T05), Pub/Sub Lab và LMS (Phase 3, T06–T09), kiểm thử độ tin cậy T10–T13, SSE, export, dashboard, trang so sánh và benchmark T14 (Phase 5). Còn lại: bàn giao cuối (Phase 6: clone sạch, chỉ mục minh chứng, kịch bản demo). Các quyết định thiết kế: `docs/decisions/`.
 
 ## Cài đặt và chạy
 Yêu cầu: Docker (OrbStack hoặc Docker Desktop), Node 24.15+ (< 25), pnpm 10.28.2.
@@ -77,6 +77,13 @@ Dừng LMS không xóa `lms.events`: run sau vẫn chờ đủ 4 đích. Để t
 ```sh
 docker compose --profile lms stop lms && pnpm demo lms:remove --yes
 ```
+
+Benchmark T14 (khoảng 3,5 phút; tự tạm dừng/khôi phục worker giữa các lượt, không chạy khi đang demo):
+```sh
+pnpm benchmark                # 3 lần lặp × 1/2/3 worker, 100 sự kiện, 300 ms
+pnpm benchmark 1 10 50        # thử nhanh: số lần lặp, số sự kiện, độ trễ
+```
+Kết quả ghi vào `evidence/benchmark-<thời điểm>/` (`summary.json`, `runs.csv`, `notes.md`) và `evidence/<runId>/`. So sánh hai lượt bất kỳ: trang So sánh trên dashboard.
 
 Broker ngừng giữa chừng: publication được ghi `failed` hoặc `unknown`, không báo thành công giả. Sau khi broker hoạt động lại, gửi lại với cùng event ID:
 ```sh
