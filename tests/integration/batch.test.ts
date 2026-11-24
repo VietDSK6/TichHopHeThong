@@ -10,7 +10,17 @@ const WORKERS = ['finance-worker-1', 'finance-worker-2', 'finance-worker-3'];
 describe('batch of 1000', () => {
   beforeAll(async () => {
     const names = BASE.map((destination) => SUBSCRIBERS[destination].service);
-    await compose('up', '-d', '--build', '--wait', 'demo-api', 'academic', ...WORKERS, ...names);
+    await compose(
+      'up',
+      '-d',
+      '--build',
+      '--wait',
+      'keycloak',
+      'demo-api',
+      'academic',
+      ...WORKERS,
+      ...names,
+    );
     for (const id of WORKERS) await control('mq', id, 'resume');
     for (const id of names) await control('pubsub', id, 'resume');
     await consuming(names);

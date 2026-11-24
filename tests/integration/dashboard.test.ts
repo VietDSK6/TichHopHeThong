@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { request } from 'node:http';
 import { compose, TEST_ENV } from '../support/compose.ts';
 import { get, startRun, untilRun } from '../support/lab.ts';
+import { cliToken } from '../support/sso.ts';
 
 const port = Number(TEST_ENV.API_PORT);
 const base = `http://127.0.0.1:${port}`;
@@ -19,7 +20,16 @@ const raw = (method: string, path: string, headers: Record<string, string>): Pro
 
 describe('dashboard hosting and event search', () => {
   beforeAll(async () => {
-    await compose('up', '-d', '--build', '--wait', 'demo-api', 'academic', 'finance-worker-1');
+    await compose(
+      'up',
+      '-d',
+      '--build',
+      '--wait',
+      'keycloak',
+      'demo-api',
+      'academic',
+      'finance-worker-1',
+    );
   });
 
   it('serves the app for its own routes only, with a strict script policy', async () => {
@@ -29,7 +39,9 @@ describe('dashboard hosting and event search', () => {
       expect(await response.text()).toContain('<div id="root">');
       expect(response.headers.get('content-security-policy')).toContain("default-src 'self'");
     }
-    const api = await fetch(`${base}/api/v1/unknown`);
+    const api = await fetch(`${base}/api/v1/unknown`, {
+      headers: { authorization: `Bearer ${await cliToken()}` },
+    });
     expect(api.status).toBe(404);
     expect(api.headers.get('content-type')).toContain('application/json');
   });
@@ -38,7 +50,11 @@ describe('dashboard hosting and event search', () => {
     const path = '/api/v1/runs/00000000-0000-4000-8000-000000000000/start';
     expect(await raw('GET', '/api/v1/health', { host: 'evil.example' })).toBe(403);
     expect(await raw('POST', path, { origin: 'https://evil.example' })).toBe(403);
-    expect(await raw('POST', path, { origin: `http://localhost:${port}` })).toBe(404);
+    const authorization = `Bearer ${await cliToken()}`;
+    const origin = `http://127.0.0.1:${port}`;
+    expect(await raw('POST', path, { origin, authorization })).toBe(404);
+    expect(await raw('POST', path, { origin: 'https://evil.example', authorization })).toBe(403);
+    expect(await raw('GET', '/', { host: `localhost:${port}` })).toBe(302);
   });
 
   it('pages and filters events on the server', async () => {

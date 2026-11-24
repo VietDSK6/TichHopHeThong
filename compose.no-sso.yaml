@@ -1,0 +1,8 @@
+# EMERGENCY ONLY, e.g. Keycloak cannot start on the day of the defense:
+#   docker compose -f compose.yaml -f compose.no-sso.yaml up -d demo-api
+# Opens the lab console without login, on this machine only, and says so on every page.
+# The portals stay closed. Undo: docker compose up -d demo-api
+services:
+  demo-api:
+    environment:
+      AUTH_MODE: 'off'

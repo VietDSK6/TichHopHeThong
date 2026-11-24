@@ -23,6 +23,7 @@ export function streamRun(
   runId: string,
   engine: RunEngine,
   store: MonitoringStore,
+  expiresAt: number | null,
 ): void {
   const { lab } = engine.require(runId);
   let cursor = validate(resumeSchema, req.get('last-event-id') ?? req.query['afterSeq']);
@@ -90,7 +91,10 @@ export function streamRun(
       if (writable) send('ping', JSON.stringify({ at: Date.now() }));
     }, PING_INTERVAL_MS),
   ];
+  const expiry =
+    expiresAt === null ? null : setTimeout(() => res.end(), Math.max(0, expiresAt - Date.now()));
   res.on('close', () => {
+    if (expiry) clearTimeout(expiry);
     closed = true;
     clients -= 1;
     timers.forEach(clearInterval);

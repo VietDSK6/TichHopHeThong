@@ -13,9 +13,9 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { exclusionReason, summarize, type BenchmarkRun } from './benchmark-stats.ts';
+import { call, request } from './api.ts';
 
 const ROOT = join(import.meta.dirname, '..');
-const API = `http://127.0.0.1:${process.env['API_PORT'] ?? '3000'}/api/v1`;
 const WORKERS = ['finance-worker-1', 'finance-worker-2', 'finance-worker-3'];
 
 const positive = (value: string | undefined, fallback: number): number => {
@@ -30,16 +30,6 @@ const delayMs = positive(process.argv[4], 300);
 const exec = promisify(execFile);
 const command = async (file: string, ...args: string[]): Promise<string> =>
   (await exec(file, args, { cwd: ROOT })).stdout.trim();
-
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`${API}${path}`, {
-    method,
-    headers: { 'content-type': 'application/json' },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  if (!response.ok) throw new Error(`${path} -> ${response.status} ${await response.text()}`);
-  return (await response.json()) as T;
-}
 
 interface Summary {
   runId: string;
@@ -242,7 +232,7 @@ for (const run of runs) {
     ['json', 'summary.json'],
     ['csv', 'events.csv'],
   ] as const) {
-    const response = await fetch(`${API}/runs/${run.runId}/export?format=${format}`);
+    const response = await request('GET', `/runs/${run.runId}/export?format=${format}`);
     writeFileSync(join(folder, file), await response.text());
   }
 }

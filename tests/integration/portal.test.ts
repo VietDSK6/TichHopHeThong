@@ -1,10 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeAll, describe, expect, it, onTestFailed } from 'vitest';
 import { CAMPUS_PERIOD_ID } from '@campusflow/event-contracts';
-import { compose, eventually, management, TEST_ENV } from '../support/compose.ts';
-import { control, get, queueDepth, services, sql, startRun, untilRun } from '../support/lab.ts';
+import { compose, eventually, management } from '../support/compose.ts';
+import {
+  api as labApi,
+  control,
+  get,
+  queueDepth,
+  services,
+  sql,
+  startRun,
+  untilRun,
+} from '../support/lab.ts';
+import { ORIGIN, studentToken, userToken, type Portal } from '../support/sso.ts';
 
-const API = `http://127.0.0.1:${TEST_ENV.API_PORT}/api/portal/v1`;
+const api = (portal: Portal) => `${ORIGIN[portal]}/api/portal/v1`;
 const FINANCE = ['finance-campus-1', 'finance-campus-2', 'finance-campus-3'];
 const CONSUMERS = [...FINANCE, 'notification-campus', 'analytics-campus', 'lms-campus'];
 const STORES = {
@@ -36,18 +46,27 @@ interface Overview {
   lms: Part<{ eventId: string; courseId: string }[]>;
 }
 
-async function call<T>(method: string, path: string, body?: unknown) {
-  const response = await fetch(API + path, {
+async function call<T>(
+  portal: Portal,
+  token: string,
+  method: string,
+  path: string,
+  body?: unknown,
+) {
+  const response = await fetch(api(portal) + path, {
     method,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   return { status: response.status, body: (await response.json()) as T };
 }
+/** As the student themself, signed in to the student portal. */
+const asStudent = async <T>(studentId: string, method: string, path: string, body?: unknown) =>
+  call<T>('student', await studentToken(studentId), method, `/students/${studentId}${path}`, body);
 const enroll = (studentId: string, courseId: string, clientRequestId: string = randomUUID()) =>
-  call<Enrollment>('POST', `/students/${studentId}/enrollments`, { courseId, clientRequestId });
+  asStudent<Enrollment>(studentId, 'POST', '/enrollments', { courseId, clientRequestId });
 const overview = async (studentId: string) =>
-  (await call<Overview>('GET', `/students/${studentId}/overview`)).body;
+  (await asStudent<Overview>(studentId, 'GET', '/overview')).body;
 
 /** Event IDs an application stored, read inside its own container. */
 async function stored(application: Application, eventIds: readonly string[]): Promise<string[]> {
@@ -116,7 +135,7 @@ describe('portal on the real broker', () => {
   beforeAll(async () => {
     const names = ['demo-api', 'academic', 'portal-api', 'finance-worker-1', 'finance-pubsub'];
     const labs = ['notification', 'analytics'];
-    await compose('up', '-d', '--build', '--wait', ...names, ...labs, ...CONSUMERS);
+    await compose('up', '-d', '--build', '--wait', 'keycloak', ...names, ...labs, ...CONSUMERS);
     for (const id of CONSUMERS) await control('campus', id, 'resume');
     await allConsuming();
     await publisherReady();
@@ -162,12 +181,12 @@ describe('portal on the real broker', () => {
     // Mark as read is idempotent and only for the owner.
     const [notification] = view.notifications.data;
     const read = `/notifications/${notification?.notificationId}/read`;
-    expect((await call('POST', `/students/${student}${read}`)).status).toBe(200);
+    expect((await asStudent(student, 'POST', read)).status).toBe(200);
     const first = (await overview(student)).notifications.data[0]?.readAt;
     expect(first).not.toBeNull();
-    await call('POST', `/students/${student}${read}`);
+    await asStudent(student, 'POST', read);
     expect((await overview(student)).notifications.data[0]?.readAt).toBe(first);
-    expect((await call('POST', `/students/DEMO-STU-0250${read}`)).status).toBe(404);
+    expect((await asStudent('DEMO-STU-0250', 'POST', read)).status).toBe(404);
   });
 
   it('P02 a duplicate enrollment is refused; a double click is one enrollment', async () => {
@@ -200,7 +219,6 @@ describe('portal on the real broker', () => {
     await everywhere(view.enrollments.data.map((e) => e.eventId));
     expect((await overview(student)).fees.data.totalVnd).toBe(12_000_000);
     expect(await enroll(student, 'NOPE')).toMatchObject({ status: 404 });
-    expect(await enroll('NOPE', 'DEMO-C01')).toMatchObject({ status: 404 });
   });
 
   it('P04 broker down: the enrollment is kept and delivered by itself afterwards', async () => {
@@ -274,6 +292,7 @@ describe('portal on the real broker', () => {
     dump();
     const students: string[] = [];
     while (students.length < 60) students.push(await freshStudent());
+    for (const student of students) await studentToken(student); // sign in before the clock runs
     const results = await Promise.all(students.map((student) => enroll(student, 'DEMO-C06')));
     expect(results.every((r) => r.status === 201)).toBe(true);
     const ids = results.map((r) => r.body.eventId);
@@ -376,16 +395,15 @@ describe('portal on the real broker', () => {
       APPLICATIONS.map((a) => `${a}.events`).sort(),
     );
     // Runs exist only for the two labs.
-    const refused = await fetch(API.replace('/portal/v1', '/v1') + '/runs', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ lab: 'campus', count: 1 }),
-    });
-    expect(refused.status).toBe(400);
+    expect((await labApi('POST', '/runs', { lab: 'campus', count: 1 })).status).toBe(400);
   });
 
   it('serves the office views, and refuses foreign origins like the rest of the API', async () => {
+    const finance = await userToken('finance', 'taichinh');
+    const training = await userToken('training', 'daotao');
     const fees = await call<{ total: number; totalVnd: number; items: { courseId: string }[] }>(
+      'finance',
+      finance,
       'GET',
       '/finance/fees?limit=5',
     );
@@ -399,7 +417,7 @@ describe('portal on the real broker', () => {
 
     const stats = await call<{
       stats: Part<{ total: number; courses: { courseId: string; registrations: number }[] }>;
-    }>('GET', '/training/stats');
+    }>('training', training, 'GET', '/training/stats');
     const academic = await sql<{ course_id: string; n: number }>(
       'academic',
       '/data/academic.db',
@@ -408,12 +426,19 @@ describe('portal on the real broker', () => {
     expect(
       Object.fromEntries(stats.body.stats.data.courses.map((c) => [c.courseId, c.registrations])),
     ).toEqual(Object.fromEntries(academic.map((c) => [c.course_id, c.n])));
-    const queue = await call<{ queued: number }>('GET', '/training/enrollments?queuedOnly=true');
+    const queue = await call<{ queued: number }>(
+      'training',
+      training,
+      'GET',
+      '/training/enrollments?queuedOnly=true',
+    );
     expect(queue.body.queued).toBe(0);
 
-    const foreign = await fetch(`${API}/students`, { headers: { origin: 'https://evil.example' } });
+    const foreign = await fetch(`${api('finance')}/finance/fees`, {
+      headers: { origin: 'https://evil.example', authorization: `Bearer ${finance}` },
+    });
     expect(foreign.status).toBe(403);
-    expect((await call('GET', '/nope')).status).toBe(404);
-    expect((await call('GET', '/finance/fees?limit=0')).status).toBe(400);
+    expect((await call('finance', finance, 'GET', '/nope')).status).toBe(404);
+    expect((await call('finance', finance, 'GET', '/finance/fees?limit=0')).status).toBe(400);
   });
 });

@@ -24,6 +24,7 @@ import {
   SUBSCRIBERS,
 } from '../support/pubsub.ts';
 import { newEvent, publishRaw } from '../support/raw-publisher.ts';
+import { cliToken } from '../support/sso.ts';
 
 const WORKERS = ['finance-worker-1', 'finance-worker-2', 'finance-worker-3'];
 const SUBSCRIBER_SERVICES = BASE.map((d) => SUBSCRIBERS[d].service);
@@ -87,7 +88,7 @@ const dumpOnFailure = (runId: string) =>
 describe('reliability on the real broker', () => {
   beforeAll(async () => {
     const names = [...WORKERS, ...SUBSCRIBER_SERVICES];
-    await compose('up', '-d', '--build', '--wait', 'demo-api', 'academic', ...names);
+    await compose('up', '-d', '--build', '--wait', 'keycloak', 'demo-api', 'academic', ...names);
     for (const id of WORKERS) await control('mq', id, 'resume');
     for (const id of SUBSCRIBER_SERVICES) await control('pubsub', id, 'resume');
     await allConsuming();
@@ -467,7 +468,10 @@ describe('reliability on the real broker', () => {
       try {
         const response = await fetch(`${base}/runs/${runId}/stream`, {
           signal: abort.signal,
-          headers: lastEventId === null ? {} : { 'last-event-id': String(lastEventId) },
+          headers: {
+            authorization: `Bearer ${await cliToken()}`,
+            ...(lastEventId === null ? {} : { 'last-event-id': String(lastEventId) }),
+          },
         });
         expect(response.headers.get('content-type')).toContain('text/event-stream');
         const decoder = new TextDecoder();
@@ -514,8 +518,14 @@ describe('reliability on the real broker', () => {
     );
     expect([...seen, ...rest]).toEqual(stored.map((l) => l.seq));
 
-    expect((await fetch(`${base}/runs/${randomUUID()}/stream`)).status).toBe(404);
-    const bad = await fetch(`${base}/runs/${runId}/stream`, { headers: { 'last-event-id': 'x' } });
+    const authorization = `Bearer ${await cliToken()}`;
+    const missing = await fetch(`${base}/runs/${randomUUID()}/stream`, {
+      headers: { authorization },
+    });
+    expect(missing.status).toBe(404);
+    const bad = await fetch(`${base}/runs/${runId}/stream`, {
+      headers: { authorization, 'last-event-id': 'x' },
+    });
     expect(bad.status).toBe(400);
     await bad.body?.cancel();
   });
@@ -547,7 +557,9 @@ describe('reliability on the real broker', () => {
     expect(new Set(effectIds)).toEqual(new Set(feeIds.map((r) => r.fee_id)));
 
     const csv = await (
-      await fetch(`http://127.0.0.1:${TEST_ENV.API_PORT}/api/v1/runs/${runId}/export?format=csv`)
+      await fetch(`http://127.0.0.1:${TEST_ENV.API_PORT}/api/v1/runs/${runId}/export?format=csv`, {
+        headers: { authorization: `Bearer ${await cliToken()}` },
+      })
     ).text();
     const lines = csv.trim().split('\r\n');
     expect(lines).toHaveLength(13);

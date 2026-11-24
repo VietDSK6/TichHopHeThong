@@ -10,26 +10,15 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { publisherFingerprint } from './publisher-fingerprint.ts';
+import { call } from './api.ts';
 
 const ROOT = join(import.meta.dirname, '..');
-const API = `http://127.0.0.1:${process.env['API_PORT'] ?? '3000'}/api/v1`;
 const count = Number(process.argv[2] ?? 100);
 
 const exec = promisify(execFile);
 const docker = async (...args: string[]): Promise<string> =>
   (await exec('docker', args, { cwd: ROOT })).stdout.trim();
 const compose = (...args: string[]): Promise<string> => docker('compose', ...args);
-
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`${API}${path}`, {
-    method,
-    headers: { 'content-type': 'application/json' },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  const json = (await response.json()) as T;
-  if (!response.ok) throw new Error(`${path} -> ${response.status} ${JSON.stringify(json)}`);
-  return json;
-}
 
 interface Summary {
   runId: string;

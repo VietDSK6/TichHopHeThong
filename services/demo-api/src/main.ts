@@ -7,39 +7,38 @@ import {
   listen,
   onShutdown,
   parseEnv,
-  serveStatic,
-  type Express,
 } from '@campusflow/service-kit';
+import {
+  API_AUDIENCE,
+  authorityOf,
+  jwksUrlOf,
+  localOnly,
+  PORTAL_CLIENTS,
+  portalInfos,
+  portalUrls,
+  requireAccess,
+  serveSite,
+  TokenVerifier,
+  webEnv,
+} from '@campusflow/web';
 import { BrokerMonitor } from './broker-monitor.ts';
 import { AcademicClient } from './clients.ts';
 import { RunEngine } from './engine.ts';
-import { localOnly } from './local-only.ts';
-import { portalProxy } from './portal-proxy.ts';
 import { internalRoutes, publicRoutes } from './routes.ts';
 import { MonitoringStore } from './store.ts';
 
-/** The dashboard and its API share one origin: no CORS and no extra web server. */
-function serveDashboard(app: Express, directory: string): void {
-  app.use(serveStatic(directory, { index: 'index.html' }));
-  // Client-side routes: any other page URL gets the app, but an unknown API path stays a 404.
-  app.get(/^\/(?!api\/).*/, (_req, res) => {
-    res.sendFile('index.html', { root: directory });
-  });
-}
-
 async function main(): Promise<void> {
   const env = parseEnv(
-    z.object({
+    webEnv.extend({
       DB_PATH: z.string().min(1),
       ACADEMIC_URL: z.url(),
-      PORTAL_URL: z.url(),
       RABBITMQ_MANAGEMENT_URL: z.url(),
       RABBITMQ_USER: z.string().min(1),
       RABBITMQ_PASSWORD: z.string().min(1),
       API_PORT: z.coerce.number().int().positive().default(3000),
       COMMIT_SHA: z.string().default(''),
-      /** Built dashboard. Empty when the API runs alone. */
-      STATIC_DIR: z.string().default(''),
+      /** off only in compose.no-sso.yaml, the emergency fallback for the lab. */
+      AUTH_MODE: z.enum(['required', 'off']).default('required'),
       INTERNAL_PORT: z.coerce.number().int().positive().default(3001),
     }),
     process.env,
@@ -54,12 +53,39 @@ async function main(): Promise<void> {
   const academic = new AcademicClient(env.ACADEMIC_URL);
   const engine = new RunEngine(store, academic, broker, log);
 
+  const verifier = new TokenVerifier({
+    issuer: authorityOf(env),
+    jwksUrl: jwksUrlOf(env),
+    audience: API_AUDIENCE,
+  });
+  const { clientId, role } = PORTAL_CLIENTS.lab;
+  const guard =
+    env.AUTH_MODE === 'off'
+      ? null
+      : requireAccess(verifier, { clients: [clientId, 'campusflow-cli'], role });
+  if (!guard) log.warn('SSO is switched off for the lab API');
+
   const publicServer = await listen(
     createApp((app) => {
-      app.use(localOnly);
-      publicRoutes(app, { store, engine, broker, academic, commitSha: env.COMMIT_SHA || null });
-      portalProxy(app, env.PORTAL_URL);
-      if (env.STATIC_DIR) serveDashboard(app, env.STATIC_DIR);
+      app.use(localOnly(env.SSO_PUBLIC_URL));
+      publicRoutes(app, {
+        store,
+        engine,
+        broker,
+        academic,
+        commitSha: env.COMMIT_SHA || null,
+        guard,
+      });
+      serveSite(
+        app,
+        {
+          portal: 'lab',
+          authority: authorityOf(env),
+          authMode: env.AUTH_MODE,
+          portals: portalInfos(portalUrls(env)),
+        },
+        env.STATIC_DIR,
+      );
     }),
     env.API_PORT,
   );

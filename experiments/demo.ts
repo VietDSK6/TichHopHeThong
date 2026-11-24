@@ -9,21 +9,9 @@
  *   pnpm demo lms:remove --yes      # rehearsal reset: delete the LMS queue and its messages
  */
 import { setTimeout as sleep } from 'node:timers/promises';
+import { call } from './api.ts';
 
-const API = `http://127.0.0.1:${process.env['API_PORT'] ?? '3000'}/api/v1`;
 const [command, ...args] = process.argv.slice(2);
-
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`${API}${path}`, {
-    method,
-    headers: { 'content-type': 'application/json' },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-  });
-  const json = (await response.json()) as T;
-  if (!response.ok)
-    throw new Error(`${method} ${path} -> ${response.status} ${JSON.stringify(json)}`);
-  return json;
-}
 
 interface Summary {
   state: string;

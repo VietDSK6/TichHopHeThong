@@ -1,0 +1,12 @@
+{
+  "name": "@campusflow/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@campusflow/service-kit": "workspace:*",
+    "jose": "6.2.18",
+    "zod": "4.6.7"
+  }
+}

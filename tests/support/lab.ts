@@ -1,5 +1,6 @@
 /** Helpers for driving a lab through the public API and checking it from independent sources. */
 import { compose, eventually, management, TEST_ENV } from './compose.ts';
+import { cliToken } from './sso.ts';
 
 const API = `http://127.0.0.1:${TEST_ENV.API_PORT}/api/v1`;
 
@@ -41,7 +42,10 @@ export async function api<T>(
 ): Promise<{ status: number; body: T }> {
   const response = await fetch(`${API}${path}`, {
     method,
-    headers: { 'content-type': 'application/json' },
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${await cliToken()}`,
+    },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   return { status: response.status, body: (await response.json()) as T };

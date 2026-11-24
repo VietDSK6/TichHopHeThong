@@ -1,0 +1,556 @@
+{
+  "realm": "campusflow",
+  "displayName": "CampusFlow SSO",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 10,
+  "accessTokenLifespan": 120,
+  "ssoSessionIdleTimeout": 3600,
+  "ssoSessionMaxLifespan": 28800,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["vi", "en"],
+  "defaultLocale": "vi",
+  "roles": {
+    "realm": [
+      {
+        "name": "student",
+        "description": "Student portal"
+      },
+      {
+        "name": "finance",
+        "description": "Finance portal"
+      },
+      {
+        "name": "training",
+        "description": "Training portal"
+      },
+      {
+        "name": "lab-admin",
+        "description": "Lab console"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "lab-console",
+      "name": "CampusFlow Lab",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "rootUrl": "http://127.0.0.1:${API_PORT}",
+      "baseUrl": "/",
+      "redirectUris": ["http://127.0.0.1:${API_PORT}/auth/callback"],
+      "webOrigins": ["http://127.0.0.1:${API_PORT}"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:${API_PORT}/"
+      },
+      "protocolMappers": [
+        {
+          "name": "campusflow-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "campusflow-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "roles in id token",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "student-portal",
+      "name": "Cổng Sinh viên",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "rootUrl": "http://127.0.0.1:${STUDENT_PORTAL_PORT}",
+      "baseUrl": "/",
+      "redirectUris": ["http://127.0.0.1:${STUDENT_PORTAL_PORT}/auth/callback"],
+      "webOrigins": ["http://127.0.0.1:${STUDENT_PORTAL_PORT}"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:${STUDENT_PORTAL_PORT}/"
+      },
+      "protocolMappers": [
+        {
+          "name": "campusflow-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "campusflow-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "roles in id token",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        },
+        {
+          "name": "student_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "student_id",
+            "claim.name": "student_id",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "finance-portal",
+      "name": "Cổng Tài chính",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "rootUrl": "http://127.0.0.1:${FINANCE_PORTAL_PORT}",
+      "baseUrl": "/",
+      "redirectUris": ["http://127.0.0.1:${FINANCE_PORTAL_PORT}/auth/callback"],
+      "webOrigins": ["http://127.0.0.1:${FINANCE_PORTAL_PORT}"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:${FINANCE_PORTAL_PORT}/"
+      },
+      "protocolMappers": [
+        {
+          "name": "campusflow-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "campusflow-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "roles in id token",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "training-portal",
+      "name": "Cổng Đào tạo",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "rootUrl": "http://127.0.0.1:${TRAINING_PORTAL_PORT}",
+      "baseUrl": "/",
+      "redirectUris": ["http://127.0.0.1:${TRAINING_PORTAL_PORT}/auth/callback"],
+      "webOrigins": ["http://127.0.0.1:${TRAINING_PORTAL_PORT}"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:${TRAINING_PORTAL_PORT}/"
+      },
+      "protocolMappers": [
+        {
+          "name": "campusflow-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "campusflow-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "roles in id token",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "campusflow-cli",
+      "name": "CampusFlow CLI",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${SSO_CLI_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "campusflow-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "campusflow-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "roles in id token",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "scopeMappings": [
+    {
+      "client": "lab-console",
+      "roles": ["lab-admin"]
+    },
+    {
+      "client": "campusflow-cli",
+      "roles": ["lab-admin"]
+    },
+    {
+      "client": "student-portal",
+      "roles": ["student"]
+    },
+    {
+      "client": "finance-portal",
+      "roles": ["finance"]
+    },
+    {
+      "client": "training-portal",
+      "roles": ["training"]
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"validations\": {\"length\": {\"min\": 3, \"max\": 64}, \"username-prohibited-characters\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}}, {\"name\": \"email\", \"displayName\": \"${email}\", \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"validations\": {\"length\": {\"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"validations\": {\"length\": {\"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}}, {\"name\": \"student_id\", \"displayName\": \"Student ID\", \"validations\": {\"length\": {\"max\": 64}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}}]}"
+          ]
+        }
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "sv0001",
+      "enabled": true,
+      "email": "sv0001@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Sinh viên",
+      "lastName": "Demo 0001",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["student"],
+      "attributes": {
+        "student_id": ["DEMO-STU-0001"]
+      }
+    },
+    {
+      "username": "sv0002",
+      "enabled": true,
+      "email": "sv0002@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Sinh viên",
+      "lastName": "Demo 0002",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["student"],
+      "attributes": {
+        "student_id": ["DEMO-STU-0002"]
+      }
+    },
+    {
+      "username": "sv0003",
+      "enabled": true,
+      "email": "sv0003@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Sinh viên",
+      "lastName": "Demo 0003",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["student"],
+      "attributes": {
+        "student_id": ["DEMO-STU-0003"]
+      }
+    },
+    {
+      "username": "sv0004",
+      "enabled": true,
+      "email": "sv0004@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Sinh viên",
+      "lastName": "Demo 0004",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["student"],
+      "attributes": {
+        "student_id": ["DEMO-STU-0004"]
+      }
+    },
+    {
+      "username": "sv0005",
+      "enabled": true,
+      "email": "sv0005@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Sinh viên",
+      "lastName": "Demo 0005",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["student"],
+      "attributes": {
+        "student_id": ["DEMO-STU-0005"]
+      }
+    },
+    {
+      "username": "sv0006",
+      "enabled": true,
+      "email": "sv0006@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Sinh viên",
+      "lastName": "Demo 0006",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["student"],
+      "attributes": {
+        "student_id": ["DEMO-STU-0006"]
+      }
+    },
+    {
+      "username": "sv0007",
+      "enabled": true,
+      "email": "sv0007@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Sinh viên",
+      "lastName": "Demo 0007",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["student"],
+      "attributes": {
+        "student_id": ["DEMO-STU-0007"]
+      }
+    },
+    {
+      "username": "sv0008",
+      "enabled": true,
+      "email": "sv0008@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Sinh viên",
+      "lastName": "Demo 0008",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["student"],
+      "attributes": {
+        "student_id": ["DEMO-STU-0008"]
+      }
+    },
+    {
+      "username": "sv0009",
+      "enabled": true,
+      "email": "sv0009@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Sinh viên",
+      "lastName": "Demo 0009",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["student"],
+      "attributes": {
+        "student_id": ["DEMO-STU-0009"]
+      }
+    },
+    {
+      "username": "sv0010",
+      "enabled": true,
+      "email": "sv0010@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Sinh viên",
+      "lastName": "Demo 0010",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["student"],
+      "attributes": {
+        "student_id": ["DEMO-STU-0010"]
+      }
+    },
+    {
+      "username": "taichinh",
+      "enabled": true,
+      "email": "taichinh@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Phòng",
+      "lastName": "Tài chính",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["finance"]
+    },
+    {
+      "username": "daotao",
+      "enabled": true,
+      "email": "daotao@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Phòng",
+      "lastName": "Đào tạo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["training"]
+    },
+    {
+      "username": "canbo",
+      "enabled": true,
+      "email": "canbo@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Cán bộ",
+      "lastName": "Kiêm nhiệm",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["finance", "training"]
+    },
+    {
+      "username": "quantri",
+      "enabled": true,
+      "email": "quantri@demo.invalid",
+      "emailVerified": true,
+      "firstName": "Quản trị",
+      "lastName": "Phòng lab",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${SSO_DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["lab-admin"]
+    },
+    {
+      "username": "service-account-campusflow-cli",
+      "enabled": true,
+      "serviceAccountClientId": "campusflow-cli",
+      "realmRoles": ["lab-admin"]
+    }
+  ]
+}

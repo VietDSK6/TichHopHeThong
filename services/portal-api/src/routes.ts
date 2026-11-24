@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { validate, type Express } from '@campusflow/service-kit';
+import { requireOwnStudent } from '@campusflow/web';
 import { mapPart, part, type Sources } from './sources.ts';
+
+export const base = '/api/portal/v1';
 
 const id = z.string().min(1).max(64);
 const studentParams = z.object({ studentId: id });
@@ -13,21 +16,8 @@ const pageQuery = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 });
 
-/**
- * Backend of the portal. Choosing a role is a convenience of the demo, not access control: the
- * whole system only answers on this machine (see local-only in demo-api).
- */
-export function portalRoutes(app: Express, sources: Sources): void {
-  const base = '/api/portal/v1';
-
-  app.get('/health', (_req, res) => {
-    res.json({ status: 'ok' });
-  });
-
-  app.get(`${base}/students`, async (_req, res) => {
-    res.json(await sources.students());
-  });
-
+/** A student sees and changes only their own data. */
+export function studentRoutes(app: Express, sources: Sources): void {
   app.get(`${base}/courses`, async (_req, res) => {
     const [courses, price] = await Promise.all([
       sources.courses(),
@@ -37,7 +27,7 @@ export function portalRoutes(app: Express, sources: Sources): void {
     res.json({ ...courses, pricePerCreditVnd: price.available ? price.data : null });
   });
 
-  app.get(`${base}/students/:studentId/overview`, async (req, res) => {
+  app.get(`${base}/students/:studentId/overview`, requireOwnStudent, async (req, res) => {
     const { studentId } = validate(studentParams, req.params);
     const [enrollments, fees, notifications, lms] = await Promise.all([
       part(sources.enrollments({ studentId })),
@@ -54,15 +44,25 @@ export function portalRoutes(app: Express, sources: Sources): void {
     });
   });
 
-  app.post(`${base}/students/:studentId/enrollments`, async (req, res) => {
+  app.post(`${base}/students/:studentId/enrollments`, requireOwnStudent, async (req, res) => {
     const { studentId } = validate(studentParams, req.params);
     const body = validate(enrollBody, req.body);
     res.status(201).json(await sources.enroll({ studentId, ...body }));
   });
 
-  app.post(`${base}/students/:studentId/notifications/:notificationId/read`, async (req, res) => {
-    const { studentId, notificationId } = validate(notificationParams, req.params);
-    res.json(await sources.markRead(notificationId, studentId));
+  app.post(
+    `${base}/students/:studentId/notifications/:notificationId/read`,
+    requireOwnStudent,
+    async (req, res) => {
+      const { studentId, notificationId } = validate(notificationParams, req.params);
+      res.json(await sources.markRead(notificationId, studentId));
+    },
+  );
+}
+
+export function financeRoutes(app: Express, sources: Sources): void {
+  app.get(`${base}/students`, async (_req, res) => {
+    res.json(await sources.students());
   });
 
   app.get(`${base}/finance/fees`, async (req, res) => {
@@ -88,7 +88,9 @@ export function portalRoutes(app: Express, sources: Sources): void {
       }),
     });
   });
+}
 
+export function trainingRoutes(app: Express, sources: Sources): void {
   app.get(`${base}/training/stats`, async (_req, res) => {
     const [stats, courses] = await Promise.all([part(sources.stats()), part(sources.courses())]);
     res.json({ stats, courses: mapPart(courses, ({ items }) => items) });

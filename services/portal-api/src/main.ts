@@ -8,12 +8,24 @@ import {
   onShutdown,
   parseEnv,
 } from '@campusflow/service-kit';
-import { portalRoutes } from './routes.ts';
+import {
+  API_AUDIENCE,
+  authorityOf,
+  jwksUrlOf,
+  portalInfos,
+  portalUrls,
+  TokenVerifier,
+  webEnv,
+} from '@campusflow/web';
+import { portalApp, type PortalKind } from './portals.ts';
 import { Sources } from './sources.ts';
+
+/** Ports inside the container; Compose publishes them on 127.0.0.1 only. */
+const PORTS: Record<PortalKind, number> = { student: 3101, finance: 3102, training: 3103 };
 
 async function main(): Promise<void> {
   const env = parseEnv(
-    z.object({
+    webEnv.extend({
       HTTP_PORT: z.coerce.number().int().positive().default(3100),
       ACADEMIC_URL: z.url(),
       /** Comma-separated: the workers share one database, any of them can answer. */
@@ -32,12 +44,37 @@ async function main(): Promise<void> {
     analytics: env.ANALYTICS_URL,
     lms: env.LMS_URL,
   });
-  const server = await listen(
-    createApp((app) => portalRoutes(app, sources)),
-    env.HTTP_PORT,
-  );
-  log.info('service started');
-  onShutdown(log, () => closeServer(server));
+  const verifier = new TokenVerifier({
+    issuer: authorityOf(env),
+    jwksUrl: jwksUrlOf(env),
+    audience: API_AUDIENCE,
+  });
+  const site = {
+    authority: authorityOf(env),
+    authMode: 'required' as const,
+    portals: portalInfos(portalUrls(env)),
+  };
+
+  // Liveness for Compose; not published to the host.
+  const servers = [
+    await listen(
+      createApp((app) => {
+        app.get('/health', (_req, res) => {
+          res.json({ status: 'ok' });
+        });
+      }),
+      env.HTTP_PORT,
+    ),
+  ];
+  for (const kind of Object.keys(PORTS) as PortalKind[]) {
+    const app = portalApp(kind, sources, verifier, site, env.SSO_PUBLIC_URL, env.STATIC_DIR);
+    servers.push(await listen(app, PORTS[kind]));
+  }
+  log.info('service started', { ports: PORTS });
+
+  onShutdown(log, async () => {
+    for (const server of servers) await closeServer(server);
+  });
 }
 
 main().catch((error: unknown) => {

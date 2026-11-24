@@ -21,7 +21,7 @@ async function removeLms(): Promise<void> {
 describe('T08 LMS is added without changing the publisher', () => {
   beforeAll(async () => {
     const names = BASE.map((destination) => SUBSCRIBERS[destination].service);
-    await compose('up', '-d', '--build', '--wait', 'demo-api', 'academic', ...names);
+    await compose('up', '-d', '--build', '--wait', 'keycloak', 'demo-api', 'academic', ...names);
     await removeLms();
     for (const name of names) await control('pubsub', name, 'resume');
     await consuming(names);

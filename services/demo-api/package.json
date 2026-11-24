@@ -7,6 +7,7 @@
     "@campusflow/event-contracts": "workspace:*",
     "@campusflow/rabbitmq-client": "workspace:*",
     "@campusflow/service-kit": "workspace:*",
+    "@campusflow/web": "workspace:*",
     "zod": "4.6.7"
   }
 }

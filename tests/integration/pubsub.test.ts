@@ -23,7 +23,7 @@ const SERVICES = BASE.map((destination) => SUBSCRIBERS[destination].service);
 
 describe('Pub/Sub lab on the real broker', () => {
   beforeAll(async () => {
-    await compose('up', '-d', '--build', '--wait', 'demo-api', 'academic', ...SERVICES);
+    await compose('up', '-d', '--build', '--wait', 'keycloak', 'demo-api', 'academic', ...SERVICES);
     // finance-worker-1 is only used here to prove that the MQ database stays untouched.
     await compose('up', '-d', '--build', '--wait', 'finance-worker-1');
     for (const service of SERVICES) await control('pubsub', service, 'resume');

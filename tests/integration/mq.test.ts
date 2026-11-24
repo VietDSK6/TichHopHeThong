@@ -62,7 +62,7 @@ const emptyQueue = () =>
 
 describe('MQ lab on the real broker', () => {
   beforeAll(async () => {
-    await compose('up', '-d', '--build', '--wait', 'demo-api', 'academic', ...WORKERS);
+    await compose('up', '-d', '--build', '--wait', 'keycloak', 'demo-api', 'academic', ...WORKERS);
     for (const worker of WORKERS) await control('mq', worker, 'resume');
     await workersConsuming();
     // A precondition, not a cleanup: run `pnpm test:clean` if an earlier failure left messages.

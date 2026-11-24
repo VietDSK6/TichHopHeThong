@@ -18,6 +18,13 @@ export const TEST_ENV = {
   RABBITMQ_MANAGEMENT_PORT: '35672',
   API_PORT: '13000',
   PRICE_PER_CREDIT_VND: '500000',
+  SSO_PORT: '18088',
+  STUDENT_PORTAL_PORT: '13001',
+  FINANCE_PORTAL_PORT: '13002',
+  TRAINING_PORTAL_PORT: '13003',
+  SSO_ADMIN_PASSWORD: 'test-only',
+  SSO_DEMO_PASSWORD: 'test-only',
+  SSO_CLI_SECRET: 'test-only-cli',
 };
 
 export async function docker(...args: string[]): Promise<string> {

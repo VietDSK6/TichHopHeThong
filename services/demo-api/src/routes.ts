@@ -8,7 +8,8 @@ import {
   selectionSchema,
 } from '@campusflow/event-contracts';
 import { errorMessage } from '@campusflow/rabbitmq-client';
-import { HttpError, validate, type Express } from '@campusflow/service-kit';
+import { HttpError, validate, type Express, type RequestHandler } from '@campusflow/service-kit';
+import { claimsOf } from '@campusflow/web';
 import type { BrokerMonitor } from './broker-monitor.ts';
 import { consumerRecord, controlConsumer, UpstreamError, type AcademicClient } from './clients.ts';
 import type { RunEngine } from './engine.ts';
@@ -59,6 +60,8 @@ export interface ApiContext {
   academic: AcademicClient;
   /** Recorded in exports when the operator provides it; null otherwise. */
   commitSha: string | null;
+  /** Protects everything except /health; null only in the emergency fallback. */
+  guard: RequestHandler | null;
 }
 
 /** An unreachable dependency is a 503, never a 200 with made-up data. */
@@ -71,7 +74,7 @@ const unavailable = (code: string) => (error: unknown) => {
 
 export function publicRoutes(
   app: Express,
-  { store, engine, broker, academic, commitSha }: ApiContext,
+  { store, engine, broker, academic, commitSha, guard }: ApiContext,
 ): void {
   const base = '/api/v1';
 
@@ -88,6 +91,8 @@ export function publicRoutes(
       brokerManagement: mq.stale || pubsub.stale ? 'unreachable' : 'ok',
     });
   });
+
+  if (guard) app.use(base, guard);
 
   app.get(`${base}/students`, async (req, res) => {
     const { limit, offset } = validate(listQuery, req.query);
@@ -132,7 +137,9 @@ export function publicRoutes(
   });
 
   app.get(`${base}/runs/:id/stream`, (req, res) => {
-    streamRun(req, res, validate(runParams, req.params).id, engine, store);
+    // The stream must not outlive the token that opened it.
+    const { expiresAt } = guard ? claimsOf(res) : { expiresAt: null };
+    streamRun(req, res, validate(runParams, req.params).id, engine, store, expiresAt);
   });
 
   app.get(`${base}/runs/:id/export`, async (req, res) => {
