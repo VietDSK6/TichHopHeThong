@@ -88,6 +88,44 @@ services:
     <<: *finance-worker
     environment: { <<: *finance-env, WORKER_ID: finance-worker-3 }
 
+  finance-pubsub:
+    <<: *service
+    build:
+      context: .
+      args: { SERVICE_DIR: services/finance }
+    environment:
+      <<: *finance-env
+      MODE: subscriber
+      WORKER_ID: finance-pubsub
+    volumes:
+      - finance-pubsub-data:/data
+
+  notification:
+    <<: *service
+    build:
+      context: .
+      args: { SERVICE_DIR: services/notification }
+    environment:
+      <<: *broker-env
+      WORKER_ID: notification
+      DB_PATH: /data/notification.db
+      LOG_SHIP_URL: http://demo-api:3001/internal/logs
+    volumes:
+      - notification-data:/data
+
+  analytics:
+    <<: *service
+    build:
+      context: .
+      args: { SERVICE_DIR: services/analytics }
+    environment:
+      <<: *broker-env
+      WORKER_ID: analytics
+      DB_PATH: /data/analytics.db
+      LOG_SHIP_URL: http://demo-api:3001/internal/logs
+    volumes:
+      - analytics-data:/data
+
   demo-api:
     <<: *service
     build:
@@ -112,4 +150,7 @@ volumes:
   rabbitmq-data:
   academic-data:
   finance-mq-data:
+  finance-pubsub-data:
+  notification-data:
+  analytics-data:
   monitoring-data:

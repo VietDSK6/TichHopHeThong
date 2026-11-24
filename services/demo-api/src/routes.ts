@@ -16,7 +16,7 @@ import {
   type AcademicClient,
 } from './clients.ts';
 import type { RunEngine } from './engine.ts';
-import { servicesOf } from './registry.ts';
+import { servicesFor, servicesOf } from './registry.ts';
 import type { MonitoringStore } from './store.ts';
 
 const createRunSchema = z
@@ -139,7 +139,7 @@ export function publicRoutes(app: Express, { store, engine, broker, academic }: 
     // Business records come from their owners at request time; unreachable is stated as such.
     const records = await Promise.all(
       run.destinations.map(async (destination) => {
-        for (const service of servicesOf(run.lab).filter((s) => s.destination === destination)) {
+        for (const service of servicesFor(run.lab, destination)) {
           try {
             return await consumerRecord(service, id, eventId);
           } catch (error) {

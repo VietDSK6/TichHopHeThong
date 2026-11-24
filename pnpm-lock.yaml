@@ -103,6 +103,18 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
 
+  services/analytics:
+    dependencies:
+      '@campusflow/event-contracts':
+        specifier: workspace:*
+        version: link:../../packages/event-contracts
+      '@campusflow/rabbitmq-client':
+        specifier: workspace:*
+        version: link:../../packages/rabbitmq-client
+      '@campusflow/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+
   services/demo-api:
     dependencies:
       '@campusflow/event-contracts':
@@ -132,6 +144,18 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+
+  services/notification:
+    dependencies:
+      '@campusflow/event-contracts':
+        specifier: workspace:*
+        version: link:../../packages/event-contracts
+      '@campusflow/rabbitmq-client':
+        specifier: workspace:*
+        version: link:../../packages/rabbitmq-client
+      '@campusflow/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
 
 packages:
 

@@ -72,11 +72,13 @@ describe('M1 foundation on the real broker', () => {
     });
     const volume = `campusflow-wal-check-${Date.now()}`;
     await docker('volume', 'create', volume);
+    const startAt = Date.now() + 4_000;
     try {
       const reports = await Promise.all(
-        ['w1', 'w2', 'w3'].map(async (worker) => {
+        ['w1', 'w2', 'w3'].map(async (worker, index) => {
           const output = await docker(
-            ...['run', '--rm', '-e', `WORKER_ID=${worker}`, '-v', `${volume}:/data`],
+            ...['run', '--rm', '-e', `WORKER_ID=${worker}`, '-e', `START_AT=${startAt}`],
+            ...['-e', `OFFSET=${index * 67}`, '-v', `${volume}:/data`],
             ...['-v', `${outfile}:/app/main.cjs:ro`, 'node:24.22.2-bookworm-slim'],
             ...['node', '/app/main.cjs'],
           );
@@ -94,6 +96,8 @@ describe('M1 foundation on the real broker', () => {
         reports.reduce((total, report) => total + report[key], 0);
       expect(sum('committed')).toBe(200);
       expect(sum('duplicates')).toBe(400);
+      // Without overlap this test would prove nothing about concurrent writers.
+      expect(reports.every((r) => r.committed > 0)).toBe(true);
       expect(reports.every((r) => r.mode === 'wal' && r.integrity === 'ok')).toBe(true);
       expect(Math.max(...reports.map((r) => r.effects))).toBe(200);
     } finally {

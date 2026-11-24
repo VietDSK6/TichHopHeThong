@@ -4,14 +4,11 @@ import { errorMessage } from '@campusflow/rabbitmq-client';
 import { HttpError, type EventLogger } from '@campusflow/service-kit';
 import type { BrokerMonitor, TopologySnapshot } from './broker-monitor.ts';
 import { consumerOutcomes, consumerStatus, UpstreamError, type AcademicClient } from './clients.ts';
-import { servicesOf } from './registry.ts';
+import { servicesFor, servicesOf } from './registry.ts';
 import { ACTIVE_STATES, nextRunState, percentile } from './run-state.ts';
 import type { MonitoringStore, Run, RunConfig } from './store.ts';
 
 const TICK_MS = 500;
-
-/** Log service name(s) that may reject events for a destination. */
-const loggingServices = (lab: Lab, destination: string): string[] => [`${destination}-${lab}`];
 
 /** Starts runs and keeps their recorded facts in step with Academic and the consumers. */
 export class RunEngine {
@@ -206,7 +203,7 @@ export class RunEngine {
     let missingOutcomes = 0;
     let rejectedOutcomes = 0;
     for (const destination of run.destinations) {
-      const services = loggingServices(run.lab, destination);
+      const services = servicesFor(run.lab, destination).map((entry) => entry.logName);
       const { missing, rejected } = this.#store.missingOutcomes(runId, destination, services);
       missingOutcomes += missing;
       rejectedOutcomes += rejected;
@@ -275,7 +272,7 @@ export class RunEngine {
 
   /** Workers of one destination share a database, so any reachable one can answer. */
   async #pullOutcomes(run: Run, destination: string): Promise<void> {
-    const candidates = servicesOf(run.lab).filter((s) => s.destination === destination);
+    const candidates = servicesFor(run.lab, destination);
     const key = `${run.runId}/${destination}`;
     let lastError: unknown = new Error(`no registered service for ${destination}`);
     for (const service of candidates) {
