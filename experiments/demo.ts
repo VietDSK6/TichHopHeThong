@@ -5,6 +5,7 @@
  *   pnpm demo pause mq finance-worker-2
  *   pnpm demo resume mq finance-worker-2
  *   pnpm demo show <runId>
+ *   pnpm demo retry <runId>         # resend failed/unknown publications, same event IDs
  *   pnpm demo lms:remove --yes      # rehearsal reset: delete the LMS queue and its messages
  */
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -86,6 +87,10 @@ switch (command) {
     console.dir(await call('POST', path, { action: command }));
     break;
   }
+  case 'retry':
+    console.dir(await call('POST', `/runs/${args[0] ?? ''}/retry-publications`));
+    await follow(args[0] ?? '');
+    break;
   case 'show':
     await follow(args[0] ?? '');
     break;
@@ -121,7 +126,7 @@ switch (command) {
   }
   default:
     console.log(
-      'Commands: status <lab> | run <lab> <count> <delayMs> | pause|resume <lab> <service> | show <runId> | lms:remove --yes',
+      'Commands: status <lab> | run <lab> <count> <delayMs> | pause|resume <lab> <service> | show|retry <runId> | lms:remove --yes',
     );
     process.exitCode = 1;
 }

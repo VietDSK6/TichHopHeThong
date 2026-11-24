@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { Lab } from '@campusflow/event-contracts';
+import { setTimeout as sleep } from 'node:timers/promises';
+import type { ConsumerStatus, Lab } from '@campusflow/event-contracts';
 import { errorMessage } from '@campusflow/rabbitmq-client';
 import { HttpError, type EventLogger } from '@campusflow/service-kit';
 import type { BrokerMonitor, TopologySnapshot } from './broker-monitor.ts';
@@ -9,6 +10,14 @@ import { ACTIVE_STATES, nextRunState, percentile } from './run-state.ts';
 import type { MonitoringStore, Run, RunConfig } from './store.ts';
 
 const TICK_MS = 500;
+
+export interface ServiceStatus {
+  id: string;
+  destination: string;
+  optional: boolean;
+  reachable: boolean;
+  status: ConsumerStatus | null;
+}
 
 /** Starts runs and keeps their recorded facts in step with Academic and the consumers. */
 export class RunEngine {
@@ -20,6 +29,9 @@ export class RunEngine {
   #ticking = false;
   /** Outcome cursors per run and destination; losing them only causes an idempotent re-read. */
   #cursors = new Map<string, number>();
+  /** Runs in the middle of a retry request: the tick must not judge them on old facts. */
+  #held = new Set<string>();
+  #statusCache = new Map<Lab, { at: number; value: Promise<ServiceStatus[]> }>();
   /** Runs whose last refresh could not reach every source. */
   #incomplete = new Set<string>();
 
@@ -72,18 +84,7 @@ export class RunEngine {
     const run = this.require(runId);
     if (run.state !== 'created') return run;
 
-    const topology = await this.#checkedTopology(run.lab);
-    const health = await this.#academic.health().catch((error: unknown) => {
-      throw new HttpError(503, 'ACADEMIC_UNAVAILABLE', errorMessage(error));
-    });
-    if (!health.publisherReady[run.lab]) {
-      throw new HttpError(
-        503,
-        'PUBLISHER_NOT_CONNECTED',
-        'Academic is not connected to the broker',
-      );
-    }
-
+    const topology = await this.#requirePublishable(run.lab);
     const config: RunConfig = {
       ...run.config,
       services: await this.#serviceConfig(run.lab),
@@ -116,6 +117,57 @@ export class RunEngine {
     return this.require(runId);
   }
 
+  /** Explicit retry of failed/unknown publications. Academic resends the same event IDs. */
+  async retryPublications(runId: string): Promise<Run> {
+    const run = this.require(runId);
+    if (!['waiting', 'partial_failed', 'failed'].includes(run.state)) {
+      throw new HttpError(409, 'RUN_NOT_RETRYABLE', `Run is ${run.state}`);
+    }
+    const { failed, unknown } = this.#store.publicationCounts(runId);
+    if (failed + unknown === 0) {
+      throw new HttpError(409, 'NOTHING_TO_RETRY', 'No failed or unknown publication');
+    }
+    await this.#requirePublishable(run.lab);
+    this.#held.add(runId);
+    try {
+      // A tick already in progress may still hold facts from before the retry.
+      while (this.#ticking) await sleep(50);
+      if (!this.#store.reopenRun(runId)) {
+        throw new HttpError(409, 'LAB_BUSY', `Another ${run.lab} run is active`);
+      }
+      try {
+        await this.#academic.retry(runId);
+      } catch (error) {
+        // Nothing was resent as far as we know; go back to judging the run on its facts.
+        await this.refresh(runId);
+        throw new HttpError(503, 'RETRY_NOT_STARTED', errorMessage(error));
+      }
+      await this.refresh(runId);
+    } finally {
+      this.#held.delete(runId);
+    }
+    return this.require(runId);
+  }
+
+  metrics(lab: Lab): Promise<TopologySnapshot> {
+    return this.#broker.observe(lab);
+  }
+
+  /** Shared by all streams, so that more viewers do not mean more polling. */
+  serviceStatuses(lab: Lab, maxAgeMs = 1_000): Promise<ServiceStatus[]> {
+    const cached = this.#statusCache.get(lab);
+    if (cached && Date.now() - cached.at < maxAgeMs) return cached.value;
+    const value = Promise.all(
+      servicesOf(lab).map(async (service) => {
+        const { id, destination, optional } = service;
+        const status = await consumerStatus(service).catch(() => null);
+        return { id, destination, optional, reachable: status !== null, status };
+      }),
+    );
+    this.#statusCache.set(lab, { at: Date.now(), value });
+    return value;
+  }
+
   require(runId: string): Run {
     const run = this.#store.run(runId);
     if (!run) throw new HttpError(404, 'NOT_FOUND', 'No such run');
@@ -129,6 +181,8 @@ export class RunEngine {
     const stages = this.#store.stageCounts(runId);
     const outcomes = this.#store.outcomeCounts(runId);
     const topology = await this.#broker.observe(run.lab);
+
+    const droppedLogRecords = run.startedAt ? this.#store.droppedLogsSince(run.startedAt) : 0;
 
     const successfulByDestination: Record<string, number> = {};
     for (const destination of run.destinations) successfulByDestination[destination] = 0;
@@ -167,7 +221,8 @@ export class RunEngine {
         processingFailures: stages.PROCESSING_FAILED ?? 0,
         acksSent: stages.ACK_SENT ?? 0,
       },
-      telemetryIncomplete: this.#incomplete.has(runId),
+      droppedLogRecords,
+      telemetryIncomplete: this.#incomplete.has(runId) || droppedLogRecords > 0,
       timings: this.#timings(run),
       // Whole-lab broker counters at one instant; not per-run and not additive with the above.
       queueMetrics: topology.queueMetrics,
@@ -224,7 +279,9 @@ export class RunEngine {
     if (this.#ticking) return;
     this.#ticking = true;
     try {
-      for (const run of this.#store.activeRuns()) await this.refresh(run.runId);
+      for (const run of this.#store.activeRuns()) {
+        if (!this.#held.has(run.runId)) await this.refresh(run.runId);
+      }
     } catch (error) {
       this.#log.error('run engine tick failed', { error: errorMessage(error) });
     } finally {
@@ -232,7 +289,8 @@ export class RunEngine {
     }
   }
 
-  async #checkedTopology(lab: Lab): Promise<TopologySnapshot> {
+  /** Broker reachable, required queues bound, publisher connected; else a 503 with the reason. */
+  async #requirePublishable(lab: Lab): Promise<TopologySnapshot> {
     const topology = await this.#broker.fresh(lab).catch((error: unknown) => {
       throw new HttpError(503, 'BROKER_UNAVAILABLE', errorMessage(error));
     });
@@ -240,6 +298,16 @@ export class RunEngine {
       throw new HttpError(503, 'TOPOLOGY_INCOMPLETE', 'Required queues are not bound', {
         missingQueues: topology.missingQueues,
       });
+    }
+    const health = await this.#academic.health().catch((error: unknown) => {
+      throw new HttpError(503, 'ACADEMIC_UNAVAILABLE', errorMessage(error));
+    });
+    if (!health.publisherReady[lab]) {
+      throw new HttpError(
+        503,
+        'PUBLISHER_NOT_CONNECTED',
+        'Academic is not connected to the broker',
+      );
     }
     return topology;
   }

@@ -149,6 +149,7 @@ services:
     environment:
       DB_PATH: /data/monitoring.db
       ACADEMIC_URL: http://academic:3100
+      COMMIT_SHA: ${COMMIT_SHA:-}
       RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672
       RABBITMQ_USER: ${RABBITMQ_USER:?copy .env.example to .env}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?copy .env.example to .env}

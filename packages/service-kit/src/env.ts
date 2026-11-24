@@ -17,6 +17,12 @@ export const brokerEnv = z.object({
   RABBITMQ_PASSWORD: z.string().min(1),
 });
 
+/** Test-only fault gates. compose.test.yaml is the only place that turns them on. */
+export const testGatesEnv = z
+  .enum(['true', 'false'])
+  .default('false')
+  .transform((value) => value === 'true');
+
 export const toBroker = (
   env: z.infer<typeof brokerEnv>,
 ): { hostname: string; port: number; username: string; password: string } => ({

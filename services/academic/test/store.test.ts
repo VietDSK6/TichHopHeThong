@@ -89,4 +89,32 @@ describe('AcademicStore', () => {
     store.cancelJob(job.runId);
     expect(store.job(job.runId)).toMatchObject({ state: 'cancelled', pending: 1, failed: 2 });
   });
+
+  it('reopens failed and unknown publications with the same event IDs, and nothing else', () => {
+    const store = new AcademicStore(':memory:');
+    const job = request(3);
+    const ids = store.createJob(job).events.map((e) => e.eventId);
+    expect(() => store.reopenJob(job.runId)).toThrow(/running/);
+    store.takePending(job.runId, 10);
+    const at = new Date().toISOString();
+    const [a = '', b = '', c = ''] = ids;
+    store.settle([
+      { eventId: a, result: { state: 'confirmed' }, at },
+      { eventId: b, result: { state: 'failed', reason: 'X' }, at },
+      { eventId: c, result: { state: 'unknown', reason: 'Y' }, at },
+    ]);
+    store.finishJob(job.runId);
+    expect(store.reopenJob(job.runId)).toBe(2);
+    expect(store.job(job.runId)).toMatchObject({ state: 'running', pending: 2, confirmed: 1 });
+    expect(store.takePending(job.runId, 10).map((e) => e.eventId)).toEqual([b, c]);
+    expect(store.publications(job.runId, 0, 10)).toHaveLength(3);
+  });
+
+  it('does not retry a cancelled job', () => {
+    const store = new AcademicStore(':memory:');
+    const job = request(1);
+    store.createJob(job);
+    store.cancelJob(job.runId);
+    expect(() => store.reopenJob(job.runId)).toThrow(/cancelled/);
+  });
 });

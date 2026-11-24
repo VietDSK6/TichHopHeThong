@@ -8,8 +8,8 @@ import {
   type Outcome,
   type StudentEnrolledEvent,
 } from '@campusflow/event-contracts';
-import { ConsumerRuntime, type Channel } from '@campusflow/rabbitmq-client';
-import { brokerEnv, parseEnv, toBroker } from './env.ts';
+import { ConsumerRuntime, type AttemptContext, type Channel } from '@campusflow/rabbitmq-client';
+import { brokerEnv, parseEnv, testGatesEnv, toBroker } from './env.ts';
 import { closeServer, createApp, HttpError, listen, validate } from './http.ts';
 import { processOnce } from './idempotency.ts';
 import { EventLogger } from './logger.ts';
@@ -41,8 +41,21 @@ const consumerEnv = brokerEnv.extend({
   DB_PATH: z.string().min(1),
   HTTP_PORT: z.coerce.number().int().positive().default(3100),
   LOG_SHIP_URL: z.url().optional(),
+  ENABLE_TEST_GATES: testGatesEnv,
   PREFETCH: z.coerce.number().int().min(1).max(50).default(1),
 });
+
+/** T12: hold a committed but unacknowledged delivery so that the test can kill this process. */
+const HOLD_HEADER = 'x-test-gate';
+const holdBeforeAck = async (
+  _event: StudentEnrolledEvent,
+  attempt: AttemptContext,
+): Promise<void> => {
+  // The redelivery is not held, otherwise no worker could ever finish the message.
+  if (attempt.headers[HOLD_HEADER] === 'hold-before-ack' && !attempt.redelivered) {
+    await new Promise<never>(() => undefined);
+  }
+};
 
 const outcomeParams = z.object({ runId: z.uuid(), eventId: z.uuid() });
 
@@ -64,6 +77,7 @@ export async function runConsumerService(definition: ConsumerServiceDefinition):
     log,
     stage: (stage, fields) => log.stage(stage, fields),
     assertTopology: (channel) => definition.assertTopology(channel),
+    ...(env.ENABLE_TEST_GATES ? { beforeAck: holdBeforeAck } : {}),
     process: (event, attempt) => {
       let details: Record<string, unknown> = {};
       const result = processOnce(

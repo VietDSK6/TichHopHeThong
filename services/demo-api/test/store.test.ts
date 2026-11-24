@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { LogRecord, Outcome, Publication } from '@campusflow/event-contracts';
+import { outcomesCsv } from '../src/export.ts';
 import { MonitoringStore, type Run } from '../src/store.ts';
 
 const newRun = (lab: 'mq' | 'pubsub' = 'mq'): Run => ({
@@ -120,5 +121,40 @@ describe('MonitoringStore', () => {
       missing: 1,
       rejected: 1,
     });
+  });
+
+  it('reopens only a retryable run, and not while another run of the lab is active', () => {
+    const store = new MonitoringStore(':memory:');
+    const [a, b] = [newRun(), newRun()];
+    store.createRun(a, null);
+    store.createRun(b, null);
+    expect(store.reopenRun(a.runId)).toBe(false);
+    store.startRun(a.runId, ['finance'], a.config);
+    store.updateActive(a.runId, 'partial_failed', false);
+    store.startRun(b.runId, ['finance'], b.config);
+    expect(store.reopenRun(a.runId)).toBe(false);
+    store.updateActive(b.runId, 'completed', false);
+    expect(store.reopenRun(a.runId)).toBe(true);
+    expect(store.run(a.runId)).toMatchObject({ state: 'publishing', finishedAt: null });
+    expect(store.reopenRun(b.runId)).toBe(false);
+  });
+
+  it('counts dropped log records only from the start of a run', () => {
+    const store = new MonitoringStore(':memory:');
+    store.recordDroppedLogs('finance-mq', 3);
+    expect(store.droppedLogsSince('2000-01-01T00:00:00.000Z')).toBe(3);
+    expect(store.droppedLogsSince('2999-01-01T00:00:00.000Z')).toBe(0);
+  });
+
+  it('exports a missing outcome as not observed instead of inventing one', () => {
+    const store = new MonitoringStore(':memory:');
+    const run = { ...newRun(), destinations: ['finance', 'analytics'] };
+    const p = publication(run.runId);
+    store.upsertPublications([{ ...p, error: 'a "quoted", reason' }]);
+    store.upsertOutcomes('finance', [outcome(run.runId, p.event.eventId)]);
+    const [, finance, analytics] = outcomesCsv(run, store).split('\r\n');
+    expect(finance).toContain(',finance,committed,finance-worker-1,');
+    expect(analytics).toContain(',analytics,not_observed,,,,,');
+    expect(finance).toContain('"a ""quoted"", reason"');
   });
 });

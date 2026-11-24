@@ -70,6 +70,11 @@ export class AcademicClient {
       method: 'POST',
     });
   }
+  retry(runId: string): Promise<PublishJob> {
+    return call(publishJobSchema, `${this.#url}/internal/publish-jobs/${runId}/retry`, {
+      method: 'POST',
+    });
+  }
   publications(runId: string, cursor: number) {
     return call(
       publicationPageSchema,

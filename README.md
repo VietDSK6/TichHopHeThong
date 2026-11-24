@@ -34,7 +34,7 @@ TypeScript monorepo, React/Vite, Express, RabbitMQ/amqplib, SQLite, Docker Compo
 Các yêu cầu chính thức nằm trong 00-ASSIGNMENT; mọi số lượng test, UI, công nghệ cụ thể và kế hoạch khác là đề xuất thiết kế của nhóm, không phải yêu cầu bổ sung của giảng viên.
 
 ## Trạng thái hiện thực
-Đã có: nền tảng (Phase 1), MQ Lab (Phase 2, T01–T05), Pub/Sub Lab và LMS (Phase 3, T06–T09). Chưa có: kiểm thử độ tin cậy T10–T13, dashboard, benchmark. Các quyết định thiết kế: `docs/decisions/`.
+Đã có: nền tảng (Phase 1), MQ Lab (Phase 2, T01–T05), Pub/Sub Lab và LMS (Phase 3, T06–T09), kiểm thử độ tin cậy T10–T13, SSE và export. Chưa có: dashboard, benchmark. Các quyết định thiết kế: `docs/decisions/`.
 
 ## Cài đặt và chạy
 Yêu cầu: Docker (OrbStack hoặc Docker Desktop), Node 24.15+ (< 25), pnpm 10.28.2.
@@ -75,6 +75,13 @@ pnpm demo run pubsub 100 0                # run MỚI có 400 outcome; run cũ g
 Dừng LMS không xóa `lms.events`: run sau vẫn chờ đủ 4 đích. Để tập lại từ đầu:
 ```sh
 docker compose --profile lms stop lms && pnpm demo lms:remove --yes
+```
+
+Broker ngừng giữa chừng: publication được ghi `failed` hoặc `unknown`, không báo thành công giả. Sau khi broker hoạt động lại, gửi lại với cùng event ID:
+```sh
+pnpm demo retry <runId>
+curl -OJ "http://127.0.0.1:3000/api/v1/runs/<runId>/export?format=json"   # hoặc format=csv
+curl -N "http://127.0.0.1:3000/api/v1/runs/<runId>/stream"                # SSE
 ```
 
 ## Kiểm thử

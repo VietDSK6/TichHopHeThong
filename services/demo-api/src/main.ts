@@ -23,6 +23,7 @@ async function main(): Promise<void> {
       RABBITMQ_USER: z.string().min(1),
       RABBITMQ_PASSWORD: z.string().min(1),
       API_PORT: z.coerce.number().int().positive().default(3000),
+      COMMIT_SHA: z.string().default(''),
       INTERNAL_PORT: z.coerce.number().int().positive().default(3001),
     }),
     process.env,
@@ -38,7 +39,9 @@ async function main(): Promise<void> {
   const engine = new RunEngine(store, academic, broker, log);
 
   const publicServer = await listen(
-    createApp((app) => publicRoutes(app, { store, engine, broker, academic })),
+    createApp((app) =>
+      publicRoutes(app, { store, engine, broker, academic, commitSha: env.COMMIT_SHA || null }),
+    ),
     env.API_PORT,
   );
   const internalServer = await listen(

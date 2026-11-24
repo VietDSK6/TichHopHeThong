@@ -65,6 +65,13 @@ const MIGRATIONS = [
     PRIMARY KEY (run_id, event_id, destination)
   );
   `,
+  `
+  CREATE TABLE log_drops (
+    received_at TEXT NOT NULL,
+    service     TEXT NOT NULL,
+    dropped     INTEGER NOT NULL
+  );
+  `,
 ];
 
 export interface RunConfig {
@@ -88,6 +95,22 @@ export interface Run {
   createdAt: string;
   startedAt: string | null;
   finishedAt: string | null;
+}
+
+export interface ExportEvent {
+  eventId: string;
+  publishState: string;
+  publishAttempts: number;
+  occurredAt: string;
+  settledAt: string | null;
+  error: string | null;
+  outcomes: {
+    destination: string;
+    workerId: string;
+    effectId: string;
+    attemptId: string;
+    committedAt: string;
+  }[];
 }
 
 type Row = Record<string, unknown>;
@@ -199,6 +222,21 @@ export class MonitoringStore {
       );
   }
 
+  /** Reopen a run for an explicit retry, unless another run of the lab is active. */
+  reopenRun(runId: string): boolean {
+    return transaction(this.#db, () => {
+      const run = this.run(runId);
+      if (!run || this.activeRuns(run.lab).some((other) => other.runId !== runId)) return false;
+      const { changes } = this.#db
+        .prepare(
+          `UPDATE runs SET state = 'publishing', job_running = 1, finished_at = NULL
+           WHERE run_id = ? AND state IN ('waiting', 'partial_failed', 'failed')`,
+        )
+        .run(runId);
+      return Number(changes) === 1;
+    });
+  }
+
   cancelRun(runId: string, reason: string): void {
     this.#db
       .prepare(
@@ -209,6 +247,20 @@ export class MonitoringStore {
   }
 
   // Logs
+
+  recordDroppedLogs(service: string, dropped: number): void {
+    this.#db
+      .prepare('INSERT INTO log_drops VALUES (?, ?, ?)')
+      .run(new Date().toISOString(), service, dropped);
+  }
+
+  /** Log records that senders gave up on since a run started: its log counts may be low. */
+  droppedLogsSince(startedAt: string): number {
+    const row = this.#db
+      .prepare('SELECT COALESCE(SUM(dropped), 0) AS n FROM log_drops WHERE received_at >= ?')
+      .get(startedAt);
+    return Number(row?.['n'] ?? 0);
+  }
 
   /** Idempotent by log ID: a sender that missed our response may resend the batch. */
   ingestLogs(records: readonly LogRecord[]): number {
@@ -404,6 +456,37 @@ export class MonitoringStore {
       })),
       next: Number(rows.at(-1)?.['seq'] ?? cursor),
     };
+  }
+
+  exportEvents(runId: string): ExportEvent[] {
+    const outcomes = new Map<string, ExportEvent['outcomes']>();
+    const outcomeRows = this.#db
+      .prepare('SELECT * FROM observed_outcomes WHERE run_id = ? ORDER BY committed_at')
+      .all(runId);
+    for (const row of outcomeRows) {
+      const eventId = String(row['event_id']);
+      const list = outcomes.get(eventId) ?? [];
+      list.push({
+        destination: String(row['destination']),
+        workerId: String(row['worker_id']),
+        effectId: String(row['effect_id']),
+        attemptId: String(row['attempt_id']),
+        committedAt: String(row['committed_at']),
+      });
+      outcomes.set(eventId, list);
+    }
+    return this.#db
+      .prepare('SELECT * FROM observed_publications WHERE run_id = ? ORDER BY rowid')
+      .all(runId)
+      .map((row) => ({
+        eventId: String(row['event_id']),
+        publishState: String(row['state']),
+        publishAttempts: Number(row['attempts']),
+        occurredAt: String(row['occurred_at']),
+        settledAt: text(row['settled_at']),
+        error: text(row['error']),
+        outcomes: outcomes.get(String(row['event_id'])) ?? [],
+      }));
   }
 
   event(runId: string, eventId: string): Row | null {

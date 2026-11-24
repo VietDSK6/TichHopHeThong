@@ -10,7 +10,7 @@ Base `/api/v1`; JSON, local only; validate inputs with Zod. API is control/obser
 | POST | /runs | create run with lab, count, delayMs, optional single enrollment |
 | POST | /runs/:id/start | start asynchronously; idempotent transition, 202 |
 | POST | /runs/:id/cancel | stop new publishes; delivered or queued work may continue |
-| POST | /runs/:id/retry-publications | explicit same-ID retry of failed/unknown publishes (planned, M4) |
+| POST | /runs/:id/retry-publications | explicit same-ID retry of failed/unknown publishes; 202, or 409 when nothing is retryable or the lab is busy |
 | GET | /runs?lab=mq | run list |
 | GET | /runs/:id | configuration, actual counts, status |
 | GET | /runs/:id/events?cursor=&limit=50 | paginated event summaries |
@@ -48,6 +48,8 @@ Example only; implementation must return actual values. As implemented, attempts
 
 ## SSE
 Server sends `id: <seq>`, `event: log|summary|metrics|service_status`, `data: <json>`. Log seq persists monotonic. On reconnect use Last-Event-ID for log replay, refresh full run summary/metrics; do not assume lossless stream for transient metric snapshots. Heartbeat comments every ~15s, cleanup disconnect listeners. Client deduplicates seq/log ID. Use REST snapshot initial and after connection gaps; stale indicator if updates absent. No need for WebSocket unless justified.
+
+Implementation: each connection reads the log table from its own cursor (`Last-Event-ID`, or `?afterSeq=`), so replay and live have no gap; `summary`, `metrics` and `service_status` are sent only when changed and carry no ID. Senders report log records they had to drop; the summary shows `droppedLogRecords` and sets `telemetryIncomplete`.
 
 ## Evidence export
 Include run ID, lab, timestamp UTC, commit SHA if available, worker count, subscriber queue set, prefetch, processing delay, confirmed IDs, expected/actual unique outcomes, attempt/duplicate counts, timings, error reasons, logs and business outcome IDs. CSV separate summary or logs; no sensitive data. Benchmark definitions in test plan. Preserve actual run artifacts under `evidence/` or external output path; do not commit massive logs.

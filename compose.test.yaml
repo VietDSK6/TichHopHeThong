@@ -1,0 +1,16 @@
+# Integration tests only (tests/support/compose.ts). Turns on the fault gates that T12 and T13
+# need; the demo stack never loads this file.
+x-gates: &gates
+  ENABLE_TEST_GATES: 'true'
+
+services:
+  academic:
+    environment:
+      <<: *gates
+      PUBLISH_PACE_MS: ${TEST_PUBLISH_PACE_MS:-0}
+  finance-worker-1:
+    environment: *gates
+  finance-worker-2:
+    environment: *gates
+  finance-worker-3:
+    environment: *gates

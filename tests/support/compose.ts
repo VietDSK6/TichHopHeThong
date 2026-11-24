@@ -25,14 +25,18 @@ export async function docker(...args: string[]): Promise<string> {
   return stdout.trim();
 }
 
-export async function compose(...args: string[]): Promise<string> {
-  const { stdout } = await run('docker', ['compose', '-p', PROJECT, ...args], {
+const FILES = ['-f', 'compose.yaml', '-f', 'compose.test.yaml'];
+
+export async function composeWith(env: Record<string, string>, ...args: string[]): Promise<string> {
+  const { stdout } = await run('docker', ['compose', '-p', PROJECT, ...FILES, ...args], {
     cwd: ROOT,
-    env: { ...process.env, ...TEST_ENV },
+    env: { ...process.env, ...TEST_ENV, ...env },
     maxBuffer: 32 * 1024 * 1024,
   });
   return stdout.trim();
 }
+
+export const compose = (...args: string[]): Promise<string> => composeWith({}, ...args);
 
 export async function management<T>(path: string, method: 'GET' | 'DELETE' = 'GET'): Promise<T> {
   const { RABBITMQ_USER: user, RABBITMQ_PASSWORD: pass } = TEST_ENV;

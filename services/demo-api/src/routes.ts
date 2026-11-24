@@ -8,16 +8,12 @@ import {
 import { errorMessage } from '@campusflow/rabbitmq-client';
 import { HttpError, validate, type Express } from '@campusflow/service-kit';
 import type { BrokerMonitor } from './broker-monitor.ts';
-import {
-  consumerRecord,
-  consumerStatus,
-  controlConsumer,
-  UpstreamError,
-  type AcademicClient,
-} from './clients.ts';
+import { consumerRecord, controlConsumer, UpstreamError, type AcademicClient } from './clients.ts';
 import type { RunEngine } from './engine.ts';
+import { outcomesCsv } from './export.ts';
 import { servicesFor, servicesOf } from './registry.ts';
 import type { MonitoringStore } from './store.ts';
+import { streamRun } from './stream.ts';
 
 const createRunSchema = z
   .object({
@@ -38,6 +34,7 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).default(50),
   offset: z.coerce.number().int().min(0).default(0),
 });
+const exportQuery = z.object({ format: z.enum(['json', 'csv']).default('json') });
 const eventsQuery = z.object({
   cursor: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -52,6 +49,8 @@ export interface ApiContext {
   engine: RunEngine;
   broker: BrokerMonitor;
   academic: AcademicClient;
+  /** Recorded in exports when the operator provides it; null otherwise. */
+  commitSha: string | null;
 }
 
 /** An unreachable dependency is a 503, never a 200 with made-up data. */
@@ -62,7 +61,10 @@ const unavailable = (code: string) => (error: unknown) => {
   throw new HttpError(503, code, errorMessage(error));
 };
 
-export function publicRoutes(app: Express, { store, engine, broker, academic }: ApiContext): void {
+export function publicRoutes(
+  app: Express,
+  { store, engine, broker, academic, commitSha }: ApiContext,
+): void {
   const base = '/api/v1';
 
   app.get(`${base}/health`, async (_req, res) => {
@@ -113,6 +115,34 @@ export function publicRoutes(app: Express, { store, engine, broker, academic }: 
     const { id } = validate(runParams, req.params);
     const run = await engine.cancel(id);
     res.json({ runId: id, state: run.state, reason: run.reason });
+  });
+
+  app.post(`${base}/runs/:id/retry-publications`, async (req, res) => {
+    const { id } = validate(runParams, req.params);
+    const run = await engine.retryPublications(id);
+    res.status(202).json({ runId: id, state: run.state });
+  });
+
+  app.get(`${base}/runs/:id/stream`, (req, res) => {
+    streamRun(req, res, validate(runParams, req.params).id, engine, store);
+  });
+
+  app.get(`${base}/runs/:id/export`, async (req, res) => {
+    const { id } = validate(runParams, req.params);
+    const { format } = validate(exportQuery, req.query);
+    const run = engine.require(id);
+    res.attachment(`campusflow-${run.lab}-${id}.${format}`);
+    if (format === 'csv') {
+      res.type('text/csv').send(outcomesCsv(run, store));
+      return;
+    }
+    res.json({
+      exportedAt: new Date().toISOString(),
+      commitSha,
+      summary: await engine.summary(id),
+      events: store.exportEvents(id),
+      logs: store.logs(id, 0, 100_000),
+    });
   });
 
   app.get(`${base}/runs`, (req, res) => {
@@ -167,13 +197,7 @@ export function publicRoutes(app: Express, { store, engine, broker, academic }: 
 
   app.get(`${base}/labs/:lab/services`, async (req, res) => {
     const { lab } = validate(labParams, req.params);
-    const items = await Promise.all(
-      servicesOf(lab).map(async (service) => {
-        const { id, destination, optional } = service;
-        const status = await consumerStatus(service).catch(() => null);
-        return { id, destination, optional, reachable: status !== null, status };
-      }),
-    );
+    const items = await engine.serviceStatuses(lab, 0);
     res.json({ items, observedAt: new Date().toISOString() });
   });
 
@@ -189,7 +213,8 @@ export function publicRoutes(app: Express, { store, engine, broker, academic }: 
 /** Served on a port that Compose never publishes to the host. */
 export function internalRoutes(app: Express, store: MonitoringStore): void {
   app.post('/internal/logs', (req, res) => {
-    const { records } = validate(logBatchSchema, req.body);
+    const { records, dropped } = validate(logBatchSchema, req.body);
+    if (dropped > 0) store.recordDroppedLogs(records[0]?.service ?? 'unknown', dropped);
     res.status(202).json({ added: store.ingestLogs(records) });
   });
 }

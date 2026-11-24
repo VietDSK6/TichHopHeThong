@@ -16,6 +16,7 @@ import {
   listen,
   onShutdown,
   parseEnv,
+  testGatesEnv,
   toBroker,
   validate,
 } from '@campusflow/service-kit';
@@ -34,10 +35,13 @@ async function main(): Promise<void> {
       DB_PATH: z.string().min(1),
       HTTP_PORT: z.coerce.number().int().positive().default(3100),
       LOG_SHIP_URL: z.url().optional(),
+      ENABLE_TEST_GATES: testGatesEnv,
+      PUBLISH_PACE_MS: z.coerce.number().int().min(0).max(1_000).default(0),
     }),
     process.env,
   );
   const log = new EventLogger({ service: 'academic', workerId: null, shipUrl: env.LOG_SHIP_URL });
+  const paceMs = env.ENABLE_TEST_GATES ? env.PUBLISH_PACE_MS : 0;
   const store = new AcademicStore(env.DB_PATH);
   const interrupted = store.recoverInterrupted();
   if (interrupted > 0) log.warn('closed publications left by a restart', { interrupted });
@@ -82,7 +86,7 @@ async function main(): Promise<void> {
           details: { ...event.payload },
         });
       }
-      if (created) void publishJob(request.runId, store, publishers, log);
+      if (created) void publishJob(request.runId, store, publishers, log, paceMs);
       res.status(created ? 202 : 200).json(requireJob(request.runId));
     });
     routes.get('/internal/publish-jobs/:runId', (req, res) => {
@@ -93,6 +97,13 @@ async function main(): Promise<void> {
       requireJob(runId);
       store.cancelJob(runId);
       res.json(requireJob(runId));
+    });
+    routes.post('/internal/publish-jobs/:runId/retry', (req, res) => {
+      const { runId } = validate(runParams, req.params);
+      const resent = store.reopenJob(runId);
+      log.info('explicit publication retry', { runId, resent });
+      if (resent > 0) void publishJob(runId, store, publishers, log, paceMs);
+      res.status(202).json(requireJob(runId));
     });
     routes.get('/internal/publications', (req, res) => {
       const { runId, cursor, limit } = validate(pageQuerySchema, req.query);

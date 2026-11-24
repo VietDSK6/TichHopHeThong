@@ -1,4 +1,4 @@
-export type { Express } from 'express';
+export type { Express, Request, Response } from 'express';
 export * from './consumer-service.ts';
 export * from './env.ts';
 export * from './http.ts';

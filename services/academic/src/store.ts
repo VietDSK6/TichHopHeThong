@@ -232,6 +232,36 @@ export class AcademicStore {
   }
 
   /**
+   * Put failed/unknown publications back to pending with their stored event, so a retry always
+   * carries the same event ID. Returns how many will be resent.
+   */
+  reopenJob(runId: string): number {
+    return transaction(this.#db, () => {
+      const job = this.job(runId);
+      if (!job) throw new HttpError(404, 'NOT_FOUND', 'No publish job for this run');
+      if (job.state !== 'done') {
+        throw new HttpError(409, 'JOB_NOT_RETRYABLE', `Publish job is ${job.state}`);
+      }
+      const rows = this.#db
+        .prepare(
+          `SELECT event_id FROM publications
+           WHERE run_id = ? AND state IN ('failed', 'unknown') ORDER BY change_seq`,
+        )
+        .all(runId);
+      if (rows.length === 0) return 0;
+      const update = this.#db.prepare(
+        `UPDATE publications SET state = 'pending', settled_at = NULL, error = NULL,
+           change_seq = ${NEXT_SEQ} WHERE event_id = ?`,
+      );
+      for (const row of rows) update.run(String(row['event_id']));
+      this.#db
+        .prepare(`UPDATE publish_jobs SET state = 'running', finished_at = NULL WHERE run_id = ?`)
+        .run(runId);
+      return rows.length;
+    });
+  }
+
+  /**
    * After a restart: what was never attempted certainly was not sent; anything attempted but
    * unsettled may have reached the broker. This is the documented gap without an outbox.
    */

@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import {
   DELAY_HEADER,
   LAB_EXCHANGES,
@@ -10,6 +11,8 @@ import type { EventLogger } from '@campusflow/service-kit';
 import type { AcademicStore, Settled } from './store.ts';
 
 const MAX_IN_FLIGHT = 50;
+/** Batch size while a test paces publishing, so progress is recorded in small steps. */
+const PACED_BATCH = 5;
 
 const STAGE: Record<Settled['result']['state'], LogStage> = {
   confirmed: 'PUBLISH_CONFIRMED',
@@ -26,15 +29,20 @@ export async function publishJob(
   store: AcademicStore,
   publishers: Record<Lab, ConfirmPublisher>,
   log: EventLogger,
+  /** Test-only spacing between messages; 0 outside integration tests. */
+  paceMs = 0,
 ): Promise<void> {
   try {
     for (;;) {
       const job = store.job(runId);
       if (!job || job.state !== 'running') return;
-      const batch = store.takePending(runId, MAX_IN_FLIGHT);
+      const batch = store.takePending(runId, paceMs > 0 ? PACED_BATCH : MAX_IN_FLIGHT);
       if (batch.length === 0) break;
       const settled = await Promise.all(
-        batch.map((event) => publishOne(event, job.delayMs, publishers[event.lab])),
+        batch.map(async (event, index) => {
+          if (paceMs > 0) await sleep(index * paceMs);
+          return publishOne(event, job.delayMs, publishers[event.lab]);
+        }),
       );
       store.settle(settled);
       for (const { eventId, result } of settled) {
