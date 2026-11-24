@@ -4,9 +4,10 @@ Ngày 2026-11-24. Máy: Apple M1 Pro, OrbStack (Docker 29.8.2), RabbitMQ 4.3.8, 
 
 | Nguồn | Commit | Cây làm việc |
 |---|---|---|
-| T08 (`results/T08-lms-proof.json`), T14 (`results/T14-*`), T15 | `e33ba28` | sạch |
-| `results/integration.txt` (43 test) | `bdb5d8d` (mã giống `e33ba28`) | sạch |
-| Ảnh `images/` | `e33ba28` | sạch |
+| T08 (`results/T08-lms-proof.json`), T14 (`results/T14-*`), `results/integration.txt` (51 test) | `521a36e` | sạch |
+| T15 và ảnh `images/` | `c6e9c33` | sạch lúc bắt đầu |
+
+Từ `c6e9c33` đến `521a36e`, mã chỉ đổi `apps/dashboard/src/utils/auth.ts` (tab nhân đôi); còn lại là một dòng ADR 0006 và ảnh. T15 và ảnh không lặp lại sau thay đổi đó. `comparison.png` lấy từ lần benchmark ở `c6e9c33` (30,96 / 10,54 s), nên lệch nhẹ so với T14 dưới đây.
 
 ## Theo yêu cầu đề bài
 
@@ -20,7 +21,7 @@ Ngày 2026-11-24. Máy: Apple M1 Pro, OrbStack (Docker 29.8.2), RabbitMQ 4.3.8, 
 | AS-06 Subscriber nhận theo đăng ký | T06, T07 | Đạt: cùng event ID ở 3 database | `images/pubsub-event-inspector.png` |
 | AS-07 Thêm subscriber không sửa publisher | T08 | Đạt: 300 → 400; hash, container, mã nguồn publisher không đổi | `results/T08-lms-proof.json`; `images/broker-pubsub-exchange-with-lms.png`, `pubsub-with-lms.png` |
 | AS-08 Tình huống lỗi | T04, T05, T09–T13, P04–P07, P09 | Đạt | `images/pubsub-outage-before.png`, `broker-outage-before.png`, `pubsub-outage-after.png`, `broker-outage-after.png`, `broker-down.png`, `portal-broker-down.png`, `portal-recovered.png` |
-| AS-09 Chạy lại được | T15 | Clone mới, `--frozen-lockfile`, build `--no-cache` (97 s), làm theo README: hai lab, LMS và cổng đều chạy; 117 unit test đạt. Bộ test tích hợp đã chạy từ clone ở `aa194c5` (31/31), không lặp lại từ clone ở `e33ba28` |
+| AS-09 Chạy lại được | T15 | Clone mới, `--frozen-lockfile`, build `--no-cache` (84 s), đổi mọi cổng, mật khẩu demo và bí mật CLI: hai lab, LMS, SSO và cổng sinh viên đều chạy; 140 unit test đạt. Bộ test tích hợp đã chạy từ clone ở `aa194c5` (31/31), không lặp lại từ clone ở `c6e9c33` |
 | AS-10 Báo cáo và hiểu bài | – | **Nhóm tự thực hiện** | `docs/12-DEMO-SCRIPT.md`, `docs/13-CODE-WALKTHROUGH.md` |
 
 ## Theo kiểm thử
@@ -39,8 +40,8 @@ Ngày 2026-11-24. Máy: Apple M1 Pro, OrbStack (Docker 29.8.2), RabbitMQ 4.3.8, 
 | T11 | Phát lại cùng ID: thêm lượt giao, không thêm kết quả |
 | T12 | Kill worker sau commit, trước ACK: worker khác nhận lại, bỏ qua, 1 học phí |
 | T13a–d | Broker dừng/đóng băng: `failed` hoặc `unknown`, không báo thành công giả; gửi lại cùng ID thì đủ. T13d: mọi `unknown` ghi nhận được đều đã đến nơi (số cụ thể trong `results/integration.txt`) |
-| T14 | Trung vị 30,83 / 15,49 / 10,49 s với 1/2/3 worker; 9/9 lượt hợp lệ |
-| T15 | Clone mới, `--frozen-lockfile`, build `--no-cache` (97 s), làm theo README: hai lab, LMS và cổng đều chạy; 117 unit test đạt. Bộ test tích hợp đã chạy từ clone ở `aa194c5` (31/31), không lặp lại từ clone ở `e33ba28` |
+| T14 | Trung vị 31,45 / 15,75 / 10,72 s với 1/2/3 worker; 9/9 lượt hợp lệ. Lần trước ở `c6e9c33`: 30,96 / 15,54 / 10,53 s |
+| T15 | Clone mới, `--frozen-lockfile`, build `--no-cache` (84 s), đổi mọi cổng, mật khẩu demo và bí mật CLI: hai lab, LMS, SSO và cổng sinh viên đều chạy; 140 unit test đạt. Bộ test tích hợp đã chạy từ clone ở `aa194c5` (31/31), không lặp lại từ clone ở `c6e9c33` |
 | Lô 1000 | 1000 học phí (MQ), 3000 kết quả (Pub/Sub); API trả lời dưới 2 s trong lúc chạy |
 | T16 | Không thực hiện (tùy chọn) |
 
@@ -57,6 +58,25 @@ Ngày 2026-11-24. Máy: Apple M1 Pro, OrbStack (Docker 29.8.2), RabbitMQ 4.3.8, 
 | P09 | Confirm bị mất: bản gửi lại bị cả 4 ứng dụng bỏ qua | – |
 
 Kiểm tra bằng lỗi cố ý: tắt relay thì P04, P07, P09 hỏng; gửi lại với event ID mới thì P04, P07 hỏng. Mã đã khôi phục.
+
+## SSO (ADR 0006)
+
+| Test | Kết quả | Ảnh |
+|---|---|---|
+| S01 | Không token: 401 ở mọi endpoint; `/health` mở | – |
+| S02 | Sai vai hoặc token của cổng khác: 403 | `sso-denied.png` |
+| S03 | Sinh viên đọc, đăng ký, đánh dấu đọc thay người khác: 403 | – |
+| S04 | Token bị sửa, `alg:none`, sai issuer hoặc audience, hết hạn: 401 | – |
+| S05 | Sinh viên tự đổi `student_id`: bị từ chối | – |
+| S06 | Đăng xuất: phiên chung kết thúc; access token sống tối đa 2 phút | – |
+| S07 | Keycloak dừng: người đang đăng nhập và sự kiện vẫn chạy; không có khóa thì 503 | – |
+| S08 | Đăng nhập một lần, mọi cổng cấp code không hỏi lại; PKCE và redirect URI bị kiểm | `sso-home.png`, `sso-login.png`, `sso-switcher.png` |
+
+Lỗi cố ý: bỏ kiểm `azp`, `student_id`, `aud`, cho qua khi thiếu khóa, cho sinh viên sửa `student_id` thì S02, S03, S04, S07, S05 lần lượt hỏng. Mã đã khôi phục.
+
+Trên Chrome, không có trong bộ test tự động: 13 trang ở 1280 và 390 px có 0 lỗi axe và không tràn ngang; ba tab cùng tài khoản (một tab nhân đôi) trong 300 giây có 657 lần gọi API đều 200 và không tab nào tải lại. Phép đo nhân đôi tab ban đầu đã phát hiện lỗi, sửa ở `d1425ad`.
+
+Academic, các consumer và `packages/{event-contracts,rabbitmq-client}` không đổi so với `main` `2138a52`.
 
 ## Đọc kết quả cho đúng
 - T14 bị chi phối bởi độ trễ giả lập 300 ms. Đó không phải năng lực hệ thống và không áp dụng cho máy khác.
