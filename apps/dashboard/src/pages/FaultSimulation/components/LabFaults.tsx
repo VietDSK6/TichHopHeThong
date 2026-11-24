@@ -10,7 +10,7 @@ import { useIntl } from '@umijs/max';
 import { App, Button, Space } from 'antd';
 import React, { useState } from 'react';
 
-const LabFaults: React.FC<{ lab: Base.TLab }> = ({ lab }) => {
+const LabFaults: React.FC<{ lab: Base.TEventLab }> = ({ lab }) => {
 	const intl = useIntl();
 	const { message } = App.useApp();
 	const { topology, services, reload } = useLab(lab);

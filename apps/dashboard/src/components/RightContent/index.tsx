@@ -1,5 +1,6 @@
-import { SelectLang, useIntl, useModel } from '@umijs/max';
-import { Badge, Space } from 'antd';
+import { HomeOutlined } from '@ant-design/icons';
+import { history, SelectLang, useIntl, useModel } from '@umijs/max';
+import { Badge, Button, Space } from 'antd';
 
 const RightContent = () => {
 	const intl = useIntl();
@@ -14,6 +15,9 @@ const RightContent = () => {
 					id: !known ? 'global.broker.unknown' : brokerOk ? 'global.broker.ok' : 'global.broker.down',
 				})}
 			/>
+			<Button icon={<HomeOutlined />} onClick={() => history.push('/portal')}>
+				{intl.formatMessage({ id: 'global.portal' })}
+			</Button>
 			<SelectLang />
 		</Space>
 	);

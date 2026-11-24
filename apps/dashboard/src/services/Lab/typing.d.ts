@@ -8,7 +8,7 @@ declare namespace Lab {
 	}
 
 	export interface ITopology {
-		lab: Base.TLab;
+		lab: Base.TEventLab;
 		vhost: string;
 		exchange: string;
 		exchangeType: string;
@@ -41,7 +41,7 @@ declare namespace Lab {
 
 	export interface IHealth {
 		status: 'ok' | 'degraded';
-		academic: 'unreachable' | { publisherReady: { mq: boolean; pubsub: boolean } };
+		academic: 'unreachable' | { publisherReady: { mq: boolean; pubsub: boolean; campus: boolean } };
 		brokerManagement: 'ok' | 'unreachable';
 	}
 

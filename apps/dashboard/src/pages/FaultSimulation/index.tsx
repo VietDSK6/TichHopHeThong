@@ -2,6 +2,8 @@ import PageCard from '@/components/PageCard';
 import PageHeader from '@/components/PageHeader';
 import { useIntl } from '@umijs/max';
 import { Alert, Col, Row, Typography } from 'antd';
+import { useLab } from '@/hooks/useLab';
+import TopologyGraph from '@/pages/Lab/components/TopologyGraph';
 import LabFaults from './components/LabFaults';
 
 const COMMANDS = [
@@ -14,6 +16,7 @@ const COMMANDS = [
 
 const FaultSimulationPage = () => {
 	const intl = useIntl();
+	const campus = useLab('campus');
 	const t = (id: string) => intl.formatMessage({ id: `faults.${id}` });
 
 	return (
@@ -26,6 +29,14 @@ const FaultSimulationPage = () => {
 				</Col>
 				<Col span={24} xxl={12}>
 					<LabFaults lab='pubsub' />
+				</Col>
+				<Col span={24} xxl={12}>
+					<LabFaults lab='campus' />
+				</Col>
+				<Col span={24} xxl={12}>
+					<PageCard title={t('campusTopology')}>
+						<TopologyGraph topology={campus.topology} services={campus.services} />
+					</PageCard>
 				</Col>
 				<Col span={24}>
 					<PageCard title={t('cli')}>

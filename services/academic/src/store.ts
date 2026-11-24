@@ -349,9 +349,15 @@ export class AcademicStore {
 
   #seed(): void {
     transaction(this.#db, () => {
-      const student = this.#db.prepare('INSERT OR IGNORE INTO students VALUES (?, ?)');
+      const student = this.#db.prepare(
+        `INSERT INTO students VALUES (?, ?)
+         ON CONFLICT (student_id) DO UPDATE SET display_name = excluded.display_name`,
+      );
       for (const s of STUDENTS) student.run(s.studentId, s.displayName);
-      const course = this.#db.prepare('INSERT OR IGNORE INTO courses VALUES (?, ?, ?)');
+      const course = this.#db.prepare(
+        `INSERT INTO courses VALUES (?, ?, ?)
+         ON CONFLICT (course_id) DO UPDATE SET title = excluded.title`,
+      );
       for (const c of COURSES) course.run(c.courseId, c.title, c.credits);
     });
   }

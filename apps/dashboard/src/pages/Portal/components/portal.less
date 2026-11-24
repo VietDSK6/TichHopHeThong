@@ -1,0 +1,81 @@
+.portal-steps {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		gap: 6px;
+		align-items: center;
+	}
+}
+
+.portal-header {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	align-items: center;
+	padding: 8px 16px;
+	background: #fff;
+	border-bottom: 1px solid var(--cf-border);
+
+	nav {
+		flex: 1 1 280px;
+	}
+
+	nav ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	nav a {
+		display: block;
+		padding: 6px 12px;
+		color: #262626;
+		font-weight: 600;
+		border-radius: var(--border-radius);
+	}
+
+	nav a[aria-current='page'] {
+		color: #256abf;
+		background: #e6f0fb;
+	}
+}
+
+.portal-main {
+	max-width: 1200px;
+	margin: 0 auto;
+	padding: 16px;
+}
+
+.portal-root {
+	min-height: 100vh;
+	background: #f5f5f5;
+}
+
+.notification-item {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: flex-start;
+	justify-content: space-between;
+	padding: 12px 0;
+	border-bottom: 1px solid var(--cf-border);
+
+	&:last-child {
+		border-bottom: 0;
+	}
+}
+
+.notification-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}

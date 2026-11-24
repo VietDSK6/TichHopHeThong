@@ -114,7 +114,7 @@ export default {
 	'inspector.noLogs': 'No logs',
 	'inspector.copy': 'Copy JSON',
 	'inspector.copied': 'Copied',
-	'academic.title': 'Academic',
+	'academic.title': 'Academic (publisher)',
 	'academic.description': 'Academic stores the enrollment and publishes student.enrolled. All data is fictional.',
 	'academic.form': 'Create enrollment',
 	'academic.lab': 'Publish to',

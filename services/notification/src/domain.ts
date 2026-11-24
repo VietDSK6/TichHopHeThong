@@ -26,7 +26,7 @@ export function createNotification(
 ): { effectId: string; details: Record<string, unknown> } {
   const notificationId = randomUUID();
   const { studentId, courseId, semester } = event.payload;
-  const title = `Enrolled in ${courseId}`;
+  const title = `Đăng ký thành công ${courseId}`;
   db.prepare(
     `INSERT INTO notifications
        (notification_id, run_id, event_id, student_id, title, body, created_at)
@@ -37,7 +37,7 @@ export function createNotification(
     event.eventId,
     studentId,
     title,
-    `${studentId} is registered for ${courseId} in semester ${semester}.`,
+    `Sinh viên ${studentId} đã đăng ký học phần ${courseId}, học kỳ ${semester}.`,
     new Date().toISOString(),
   );
   return { effectId: notificationId, details: { title } };

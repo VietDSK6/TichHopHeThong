@@ -14,8 +14,13 @@ axios.interceptors.response.use(undefined, (error: AxiosError<Base.IError>) => {
 		const body = error.response?.data?.error;
 		const intl = getIntl();
 		notification.error({
-			message: body?.code ?? intl.formatMessage({ id: 'global.error.network' }),
-			description: body?.message ?? error.message,
+			message: body
+				? intl.formatMessage({ id: 'global.error.title' })
+				: intl.formatMessage({ id: 'global.error.network' }),
+			// Known business codes have a translation; anything else shows the API's own words.
+			description: intl.messages[`error.${body?.code}`]
+				? intl.formatMessage({ id: `error.${body?.code}` })
+				: (body?.message ?? error.message),
 		});
 	}
 	return Promise.reject(error);

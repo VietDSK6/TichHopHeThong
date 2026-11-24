@@ -14,22 +14,22 @@ export interface Course {
 
 export const STUDENTS: Student[] = Array.from({ length: STUDENT_COUNT }, (_, i) => {
   const number = String(i + 1).padStart(4, '0');
-  return { studentId: `DEMO-STU-${number}`, displayName: `Demo Student ${number}` };
+  return { studentId: `DEMO-STU-${number}`, displayName: `Sinh viên Demo ${number}` };
 });
 
 const COURSE_FIXTURES: [string, number][] = [
-  ['Introduction to System Integration', 3],
-  ['Distributed Systems', 4],
-  ['Database Systems', 3],
-  ['Operating Systems', 3],
-  ['Computer Networks', 3],
-  ['Software Engineering', 4],
-  ['Web Programming', 2],
-  ['Data Structures', 4],
-  ['Information Security', 3],
-  ['Project Management', 2],
-  ['Discrete Mathematics', 3],
-  ['Graduation Seminar', 1],
+  ['Nhập môn tích hợp hệ thống', 3],
+  ['Hệ thống phân tán', 4],
+  ['Cơ sở dữ liệu', 3],
+  ['Hệ điều hành', 3],
+  ['Mạng máy tính', 3],
+  ['Công nghệ phần mềm', 4],
+  ['Lập trình Web', 2],
+  ['Cấu trúc dữ liệu và giải thuật', 4],
+  ['An toàn thông tin', 3],
+  ['Quản lý dự án', 2],
+  ['Toán rời rạc', 3],
+  ['Chuyên đề tốt nghiệp', 1],
 ];
 
 export const COURSES: Course[] = COURSE_FIXTURES.map(([title, credits], i) => ({

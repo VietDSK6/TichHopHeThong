@@ -8,4 +8,7 @@ declare namespace Base {
 	}
 
 	export type TLab = 'mq' | 'pubsub';
+
+	/** Also the portal, which can be observed and paused but has no runs. */
+	export type TEventLab = TLab | 'campus';
 }

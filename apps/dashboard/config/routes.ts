@@ -1,5 +1,18 @@
 export default [
-	{ path: '/', redirect: '/dashboard' },
+	{ path: '/', redirect: '/portal' },
+	{
+		path: '/portal',
+		layout: false,
+		component: 'Portal/Layout',
+		routes: [
+			{ path: '', component: 'Portal' },
+			{ path: 'student', component: 'Portal/Student' },
+			{ path: 'student/register', component: 'Portal/Student/Register' },
+			{ path: 'student/notifications', component: 'Portal/Student/Notifications' },
+			{ path: 'finance', component: 'Portal/Office/Finance' },
+			{ path: 'training', component: 'Portal/Office/Training' },
+		],
+	},
 	{ path: '/dashboard', name: 'Dashboard', icon: 'HomeOutlined', component: 'Dashboard' },
 	{ path: '/academic', name: 'Academic', icon: 'SolutionOutlined', component: 'Academic' },
 	{ path: '/mq', name: 'MessageQueue', icon: 'PartitionOutlined', component: 'Lab/MessageQueue' },

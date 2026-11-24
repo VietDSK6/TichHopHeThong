@@ -114,7 +114,7 @@ export default {
 	'inspector.noLogs': 'Chưa có nhật ký',
 	'inspector.copy': 'Sao chép JSON',
 	'inspector.copied': 'Đã sao chép',
-	'academic.title': 'Đăng ký học phần',
+	'academic.title': 'Academic (phát sự kiện)',
 	'academic.description': 'Academic lưu đăng ký và phát sự kiện student.enrolled. Dữ liệu hoàn toàn giả lập.',
 	'academic.form': 'Tạo đăng ký',
 	'academic.lab': 'Phát vào',
