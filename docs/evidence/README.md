@@ -7,7 +7,7 @@ Ngày 2026-11-24. Máy: Apple M1 Pro, OrbStack (Docker 29.8.2), RabbitMQ 4.3.8, 
 | T08 (`results/T08-lms-proof.json`), T14 (`results/T14-*`), `results/integration.txt` (51 test) | `521a36e` | sạch |
 | T15 và ảnh `images/` | `c6e9c33` | sạch lúc bắt đầu |
 
-Từ `c6e9c33` đến `521a36e`, mã chỉ đổi `apps/dashboard/src/utils/auth.ts` (tab nhân đôi); còn lại là một dòng ADR 0006 và ảnh. T15 và ảnh không lặp lại sau thay đổi đó. `comparison.png` lấy từ lần benchmark ở `c6e9c33` (30,96 / 10,54 s), nên lệch nhẹ so với T14 dưới đây.
+Từ `c6e9c33` đến `521a36e`, mã chỉ đổi `apps/dashboard/src/utils/auth.ts` (tab nhân đôi); còn lại là một dòng ADR 0006 và ảnh. T15 và ảnh không lặp lại sau thay đổi đó. Sau `521a36e` chỉ bỏ vài dòng chữ trên giao diện; `sso-home.png`, `sso-login.png`, `portal-register.png` được chụp lại sau đó. `comparison.png` lấy từ lần benchmark ở `c6e9c33` (30,96 / 10,54 s), nên lệch nhẹ so với T14 dưới đây.
 
 ## Theo yêu cầu đề bài
 

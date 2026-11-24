@@ -2,7 +2,7 @@ import PageCard from '@/components/PageCard';
 import { getSite } from '@/utils/auth';
 import { BankOutlined, BarChartOutlined, ExperimentOutlined, ReadOutlined } from '@ant-design/icons';
 import { Navigate, SelectLang, useIntl } from '@umijs/max';
-import { Alert, Button, Col, Row } from 'antd';
+import { Button, Col, Row } from 'antd';
 import React, { useEffect } from 'react';
 import '../Portal/components/portal.less';
 
@@ -62,7 +62,6 @@ const HomePage = () => {
 						);
 					})}
 				</Row>
-				<Alert type='info' showIcon style={{ marginTop: 12 }} message={t('notice')} />
 			</main>
 		</div>
 	);
