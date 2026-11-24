@@ -10,6 +10,9 @@ import {
 } from '@campusflow/event-contracts';
 import type { ServiceEntry } from './registry.ts';
 
+/** Rows per pull; the largest page the internal APIs allow. */
+export const PULL_PAGE = 500;
+
 /** Expected HTTP failure from an internal service, with its status kept for decisions. */
 export class UpstreamError extends Error {
   readonly status: number;
@@ -78,7 +81,7 @@ export class AcademicClient {
   publications(runId: string, cursor: number) {
     return call(
       publicationPageSchema,
-      `${this.#url}/internal/publications?runId=${runId}&cursor=${cursor}&limit=500`,
+      `${this.#url}/internal/publications?runId=${runId}&cursor=${cursor}&limit=${PULL_PAGE}`,
     );
   }
 }
@@ -98,7 +101,10 @@ export const controlConsumer = (
   });
 
 export const consumerOutcomes = (service: ServiceEntry, runId: string, cursor: number) =>
-  call(outcomePageSchema, `${service.url}/outcomes?runId=${runId}&cursor=${cursor}&limit=500`);
+  call(
+    outcomePageSchema,
+    `${service.url}/outcomes?runId=${runId}&cursor=${cursor}&limit=${PULL_PAGE}`,
+  );
 
 export const consumerRecord = (service: ServiceEntry, runId: string, eventId: string) =>
   call(

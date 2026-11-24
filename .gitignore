@@ -4,7 +4,7 @@ dist/
 *.db
 *.db-wal
 *.db-shm
-evidence/
+/evidence/
 coverage/
 .DS_Store
 

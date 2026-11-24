@@ -12,6 +12,11 @@ Target: Enhanced Demo (P0 + P1). Proposed 21-day schedule; actual deadline and t
 | 5 Reliability + Comparison | 13–17 | idempotency, faults, benchmark, CSV evidence | T10–T14, no duplicate effects |
 | 6 Final delivery | 18–21 | regression, fresh clone, report, slides, demo rehearsal | T15 + all AS requirements checked |
 
+## Trạng thái (2026-11-24)
+Phase 0–5 hoàn thành; Phase 6: T15 đạt trên một máy, còn báo cáo, slide, tập demo và thử máy thứ hai. Phần độ tin cậy (T10–T13) được làm trước dashboard. Minh chứng: `docs/evidence/README.md`.
+
+Dự kiến sau M7 (đã được nhóm chọn, chưa lập plan chi tiết): cổng nghiệp vụ gọn, chọn vai để vào, vhost riêng kết hợp fanout và nhiều Finance worker. Hai lab giữ nguyên.
+
 ## MVP fallback
 If deadline is tight: working RabbitMQ, two lab pages or CLI + thin dashboard, logs with IDs, 3 subscriber apps + LMS, outage test and report. No animated topology, no custom fault controls required. Docker CLI pause/stop/restart acceptable. Never remove mandatory topic requirements.
 

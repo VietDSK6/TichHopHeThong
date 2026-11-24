@@ -36,9 +36,14 @@ All service DBs are separate SQLite files. Finance workers in MQ share one finan
 | Notification | notifications | id PK, run_id, event_id, student_id, title, body; unique run/event |
 | Analytics | enrollment_facts | run_id, event_id, course_id, semester; unique run/event; aggregate by course |
 | LMS | course_members | run_id, event_id, enrollment_id, student_id, course_id; unique run/event and run/enrollment |
-| Each consumer | processed_events | run_id, event_id, processed_at, effect_id; PK run/event |
+| Each consumer | processed_events | run_id, event_id, effect_id, worker_id, attempt_id, committed_at; PK run/event |
 | Monitoring | runs | run_id PK, lab, config_json, expected_destinations_json, state, created_at, started_at, finished_at |
+| Academic | publish_jobs | run_id PK, lab, requested, delay_ms, state (running/done/cancelled) |
+| Monitoring | observed_publications, observed_outcomes | copies pulled over HTTP from Academic and the consumers; outcomes PK run/event/destination |
+| Monitoring | log_drops | service, dropped, received_at: log records a sender had to discard |
 | Monitoring | event_logs | log_id PK, seq monotonic, run_id, event_id nullable, service, worker_id nullable, attempt_id nullable, stage, at, details_json |
+
+As implemented: `publications` also has `change_seq` (cursor for incremental pulls); `runs` has a unique `client_request_id`. The processing delay travels in AMQP header `x-demo-delay-ms`, clamped to 0–1000 by consumers, and is not part of the payload. `runId` and `eventId` in a log are null when the message carried no valid ID.
 
 ## Log contract
 ```json

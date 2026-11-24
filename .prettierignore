@@ -1,7 +1,9 @@
 **/dist
 pnpm-lock.yaml
-evidence
+/evidence
 # Course brief and design documents are authored by hand.
 *.md
 
 **/.umi*
+# Recorded results are kept exactly as written.
+docs/evidence/results

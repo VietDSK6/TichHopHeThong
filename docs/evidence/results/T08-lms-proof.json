@@ -1,0 +1,60 @@
+{
+  "recordedAt": "2026-11-24T07:36:01.638Z",
+  "commit": "aa194c57d18239a64c6e8fda0bca232357feca95",
+  "workingTreeClean": true,
+  "count": 100,
+  "bindingsBefore": [
+    "analytics.events",
+    "finance.events",
+    "notification.events"
+  ],
+  "bindingsAfter": [
+    "analytics.events",
+    "finance.events",
+    "lms.events",
+    "notification.events"
+  ],
+  "runWithoutLms": {
+    "runId": "d05a7670-f695-4c0d-81bb-b04b15541428",
+    "expectedOutcomes": 300,
+    "successfulOutcomes": 300,
+    "successfulByDestination": {
+      "analytics": 100,
+      "finance": 100,
+      "notification": 100
+    }
+  },
+  "runWithLms": {
+    "runId": "67750cec-96fc-4b29-a598-f7ceecf7f92b",
+    "expectedOutcomes": 400,
+    "successfulOutcomes": 400,
+    "successfulByDestination": {
+      "analytics": 100,
+      "finance": 100,
+      "lms": 100,
+      "notification": 100
+    }
+  },
+  "oldRunAfterwards": {
+    "runId": "d05a7670-f695-4c0d-81bb-b04b15541428",
+    "expectedOutcomes": 300,
+    "successfulOutcomes": 300,
+    "successfulByDestination": {
+      "analytics": 100,
+      "finance": 100,
+      "notification": 100
+    }
+  },
+  "publisherBefore": {
+    "bundleSha256": "e97dfb3da39b7dbb5bf00b7b932e060890f731ee919d2a5480a2f7bcf6acef92",
+    "containerId": "f337645f9bdcabf6724fa90aee0b3c189b011208c4c17c59e6e0893b3401172b",
+    "startedAt": "2026-11-24T04:02:12.384508653Z",
+    "sourceSha256": "b45e490f60ea6649222971846367ecf71ec31bde558c76cfe98e7ee5ef5e67ad"
+  },
+  "publisherAfter": {
+    "bundleSha256": "e97dfb3da39b7dbb5bf00b7b932e060890f731ee919d2a5480a2f7bcf6acef92",
+    "containerId": "f337645f9bdcabf6724fa90aee0b3c189b011208c4c17c59e6e0893b3401172b",
+    "startedAt": "2026-11-24T04:02:12.384508653Z",
+    "sourceSha256": "b45e490f60ea6649222971846367ecf71ec31bde558c76cfe98e7ee5ef5e67ad"
+  }
+}

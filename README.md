@@ -27,6 +27,10 @@ Xây dựng một web playground sử dụng RabbitMQ thật để minh họa ha
 | `docs/09-TEST-PLAN.md` | Kiểm thử, acceptance, benchmark |
 | `docs/10-DEMO-AND-REPORT.md` | Kịch bản bảo vệ và sản phẩm nộp |
 | `docs/11-ENGINEERING-WORKFLOW.md` | Quy trình code, quality gates, DoD |
+| `docs/12-DEMO-SCRIPT.md` | Kịch bản demo 10 phút và xử lý sự cố |
+| `docs/13-CODE-WALKTHROUGH.md` | Đọc code để vấn đáp |
+| `docs/evidence/README.md` | Chỉ mục minh chứng theo AS và test |
+| `docs/decisions/` | Các quyết định thiết kế (ADR) |
 
 ## Quyết định kỹ thuật
 TypeScript monorepo, React (UmiJS Max + Ant Design 5), Express, RabbitMQ/amqplib, SQLite, Docker Compose, SSE, Zod, Vitest. Tất cả dữ liệu sinh viên là giả lập. Không cần cloud hay tài khoản bên ngoài. Không tích hợp LMS thật.
@@ -34,7 +38,7 @@ TypeScript monorepo, React (UmiJS Max + Ant Design 5), Express, RabbitMQ/amqplib
 Các yêu cầu chính thức nằm trong 00-ASSIGNMENT; mọi số lượng test, UI, công nghệ cụ thể và kế hoạch khác là đề xuất thiết kế của nhóm, không phải yêu cầu bổ sung của giảng viên.
 
 ## Trạng thái hiện thực
-Đã có: nền tảng (Phase 1), MQ Lab (Phase 2, T01–T05), Pub/Sub Lab và LMS (Phase 3, T06–T09), kiểm thử độ tin cậy T10–T13, SSE, export, dashboard, trang so sánh và benchmark T14 (Phase 5). Còn lại: bàn giao cuối (Phase 6: clone sạch, chỉ mục minh chứng, kịch bản demo). Các quyết định thiết kế: `docs/decisions/`.
+Đã có: nền tảng (Phase 1), MQ Lab (Phase 2, T01–T05), Pub/Sub Lab và LMS (Phase 3, T06–T09), kiểm thử độ tin cậy T10–T13, SSE, export, dashboard, trang so sánh và benchmark T14 (Phase 5). Phase 6: đã thử clone sạch trên một máy; minh chứng ở `docs/evidence/README.md`, kịch bản ở `docs/12-DEMO-SCRIPT.md`, đọc code ở `docs/13-CODE-WALKTHROUGH.md`. Còn lại: báo cáo, slide, thử máy thứ hai. Các quyết định thiết kế: `docs/decisions/`.
 
 ## Cài đặt và chạy
 Yêu cầu: Docker (OrbStack hoặc Docker Desktop), Node 24.15+ (< 25), pnpm 10.28.2.
@@ -46,6 +50,8 @@ docker compose up --build -d    # toàn bộ stack, trừ LMS
 curl http://127.0.0.1:3000/api/v1/health
 ```
 Dashboard: **http://127.0.0.1:3000** (tiếng Việt/English). Phát triển giao diện: `pnpm dev:dashboard` (cổng 8000, proxy sang API 3000). Dashboard dùng UmiJS Max + antd 5, xem `docs/decisions/0003-dashboard-stack.md`.
+
+`compose.yaml` đặt sẵn tên project `campusflow`. Nếu máy đã chạy một bản khác, đổi ba cổng trong `.env` và đặt `export COMPOSE_PROJECT_NAME=campusflow-2` trước mọi lệnh, nếu không hai bản sẽ dùng chung container và dữ liệu.
 
 Dữ liệu sinh viên/học phần giả lập (250 sinh viên, 12 học phần) được Academic tự seed khi khởi động, không cần lệnh riêng. RabbitMQ Management: http://127.0.0.1:15672 (tài khoản trong `.env`).
 

@@ -4,7 +4,13 @@ import type { ConsumerStatus, Lab } from '@campusflow/event-contracts';
 import { errorMessage } from '@campusflow/rabbitmq-client';
 import { HttpError, type EventLogger } from '@campusflow/service-kit';
 import type { BrokerMonitor, TopologySnapshot } from './broker-monitor.ts';
-import { consumerOutcomes, consumerStatus, UpstreamError, type AcademicClient } from './clients.ts';
+import {
+  consumerOutcomes,
+  consumerStatus,
+  PULL_PAGE,
+  UpstreamError,
+  type AcademicClient,
+} from './clients.ts';
 import { servicesFor, servicesOf } from './registry.ts';
 import { ACTIVE_STATES, nextRunState, percentile } from './run-state.ts';
 import type { MonitoringStore, Run, RunConfig } from './store.ts';
@@ -98,7 +104,11 @@ export class RunEngine {
       if (current.state !== 'created') return current;
       throw new HttpError(409, 'LAB_BUSY', `Another ${run.lab} run is active`);
     }
-    await this.refresh(runId);
+    // 202: hand the job to Academic and answer. Progress is followed by the tick, and if this
+    // request fails the tick repeats it (the job is idempotent by run ID).
+    await this.#ensureJob(this.require(runId)).catch((error: unknown) => {
+      this.#log.warn('publish job not handed over yet', { runId, error: errorMessage(error) });
+    });
     return this.require(runId);
   }
 
@@ -334,8 +344,10 @@ export class RunEngine {
     for (;;) {
       const cursor = this.#store.publicationCursor(runId);
       const page = await this.#academic.publications(runId, cursor);
-      if (page.items.length === 0) return;
       this.#store.upsertPublications(page.items);
+      // A short page means caught up. Waiting for an empty one would follow a running job to its
+      // end, because publishing keeps changing rows.
+      if (page.items.length < PULL_PAGE) return;
     }
   }
 
@@ -349,9 +361,9 @@ export class RunEngine {
         for (;;) {
           const cursor = this.#cursors.get(key) ?? 0;
           const page = await consumerOutcomes(service, run.runId, cursor);
-          if (page.items.length === 0) return;
           this.#store.upsertOutcomes(destination, page.items);
           this.#cursors.set(key, page.next);
+          if (page.items.length < PULL_PAGE) return;
         }
       } catch (error) {
         lastError = error;
