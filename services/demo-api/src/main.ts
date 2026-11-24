@@ -14,6 +14,7 @@ import { BrokerMonitor } from './broker-monitor.ts';
 import { AcademicClient } from './clients.ts';
 import { RunEngine } from './engine.ts';
 import { localOnly } from './local-only.ts';
+import { portalProxy } from './portal-proxy.ts';
 import { internalRoutes, publicRoutes } from './routes.ts';
 import { MonitoringStore } from './store.ts';
 
@@ -31,6 +32,7 @@ async function main(): Promise<void> {
     z.object({
       DB_PATH: z.string().min(1),
       ACADEMIC_URL: z.url(),
+      PORTAL_URL: z.url(),
       RABBITMQ_MANAGEMENT_URL: z.url(),
       RABBITMQ_USER: z.string().min(1),
       RABBITMQ_PASSWORD: z.string().min(1),
@@ -56,6 +58,7 @@ async function main(): Promise<void> {
     createApp((app) => {
       app.use(localOnly);
       publicRoutes(app, { store, engine, broker, academic, commitSha: env.COMMIT_SHA || null });
+      portalProxy(app, env.PORTAL_URL);
       if (env.STATIC_DIR) serveDashboard(app, env.STATIC_DIR);
     }),
     env.API_PORT,

@@ -40,7 +40,7 @@ async function call<T extends z.ZodType>(
 const listSchema = z.object({ items: z.array(z.record(z.string(), z.unknown())) });
 const academicHealthSchema = z.object({
   status: z.literal('ok'),
-  publisherReady: z.object({ mq: z.boolean(), pubsub: z.boolean() }),
+  publisherReady: z.object({ mq: z.boolean(), pubsub: z.boolean(), campus: z.boolean() }),
 });
 
 export class AcademicClient {

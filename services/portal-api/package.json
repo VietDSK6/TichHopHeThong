@@ -1,0 +1,12 @@
+{
+  "name": "@campusflow/portal-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@campusflow/event-contracts": "workspace:*",
+    "@campusflow/rabbitmq-client": "workspace:*",
+    "@campusflow/service-kit": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

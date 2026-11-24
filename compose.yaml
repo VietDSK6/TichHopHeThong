@@ -210,6 +210,19 @@ services:
     volumes:
       - lms-campus-data:/data
 
+  portal-api:
+    <<: *service
+    build:
+      context: .
+      target: service
+      args: { SERVICE_DIR: services/portal-api }
+    environment:
+      ACADEMIC_URL: http://academic:3100
+      FINANCE_URLS: http://finance-campus-1:3100,http://finance-campus-2:3100,http://finance-campus-3:3100
+      NOTIFICATION_URL: http://notification-campus:3100
+      ANALYTICS_URL: http://analytics-campus:3100
+      LMS_URL: http://lms-campus:3100
+
   demo-api:
     <<: *service
     build:
@@ -219,6 +232,7 @@ services:
     environment:
       DB_PATH: /data/monitoring.db
       ACADEMIC_URL: http://academic:3100
+      PORTAL_URL: http://portal-api:3100
       COMMIT_SHA: ${COMMIT_SHA:-}
       STATIC_DIR: /app/public
       RABBITMQ_MANAGEMENT_URL: http://rabbitmq:15672

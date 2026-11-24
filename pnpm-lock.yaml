@@ -227,6 +227,21 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
 
+  services/portal-api:
+    dependencies:
+      '@campusflow/event-contracts':
+        specifier: workspace:*
+        version: link:../../packages/event-contracts
+      '@campusflow/rabbitmq-client':
+        specifier: workspace:*
+        version: link:../../packages/rabbitmq-client
+      '@campusflow/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
 packages:
 
   '@ahooksjs/use-request@2.8.15':
