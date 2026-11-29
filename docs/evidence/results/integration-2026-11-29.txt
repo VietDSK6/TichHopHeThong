@@ -1,0 +1,75 @@
+# Integration suite, real RabbitMQ and Keycloak, Compose project campusflow-test (wiped first)
+# Command: pnpm test:clean && pnpm test:integration
+# 2026-11-29, commit 918258c, clean working tree, Node 24.22.2
+
+ RUN  v5.1.1 <repo>
+
+ ✓ reliability.test.ts > reliability on the real broker > T10 MQ: every kind of invalid message is rejected once, without effect or hot loop 5397ms
+ ✓ reliability.test.ts > reliability on the real broker > T10 Pub/Sub: each subscriber rejects its own copy 3317ms
+ ✓ reliability.test.ts > reliability on the real broker > T11 republishing a stored event adds attempts but no second effect 4556ms
+T12 result {"victim":"finance-worker-3","finishedBy":"finance-worker-2"}
+ ✓ reliability.test.ts > reliability on the real broker > T12 worker killed after commit, before ACK: redelivered, recognised, one fee 6508ms
+ ✓ reliability.test.ts > reliability on the real broker > T13a broker down at start: 503, nothing published, and the run can start later 11825ms
+ ✓ reliability.test.ts > reliability on the real broker > T13b publishing while the broker is down: all failed, then retried with the same IDs 11523ms
+T13c broken {"confirmed":19,"failed":41,"unknown":0}
+ ✓ reliability.test.ts > reliability on the real broker > T13c broker stopped mid-batch: no false confirm, then an explicit retry completes 24403ms
+T13d frozen {"confirmed":37,"unknown":3,"arrived":3}
+ ✓ reliability.test.ts > reliability on the real broker > T13d broker frozen mid-batch: unknown results, real ambiguity, no duplicate effect 26452ms
+ ✓ reliability.test.ts > reliability on the real broker > demo-api stopped mid-run: business work continues and totals reconcile after restart 8408ms
+ ✓ reliability.test.ts > reliability on the real broker > SSE replays missed logs by Last-Event-ID without gaps or repeats 3291ms
+ ✓ reliability.test.ts > reliability on the real broker > exports real evidence as JSON and CSV 2451ms
+ ✓ portal.test.ts > portal on the real broker > P01 one enrollment appears once in each of the four applications, same event ID 3291ms
+ ✓ portal.test.ts > portal on the real broker > P02 a duplicate enrollment is refused; a double click is one enrollment 2783ms
+ ✓ portal.test.ts > portal on the real broker > P03 the credit limit refuses the enrollment and no event leaves Academic 2578ms
+ ✓ portal.test.ts > portal on the real broker > P04 broker down: the enrollment is kept and delivered by itself afterwards 11613ms
+ ✓ portal.test.ts > portal on the real broker > P05 LMS down: the others finish, the portal says so, and LMS catches up 5515ms
+P06 workers [{"worker_id":"finance-campus-1","n":19},{"worker_id":"finance-campus-2","n":20},{"worker_id":"finance-campus-3","n":21}]
+ ✓ portal.test.ts > portal on the real broker > P06 60 concurrent enrollments: 60 unique fees, several workers 14584ms
+ ✓ portal.test.ts > portal on the real broker > P07 Academic killed with queued events: the relay continues after restart 12100ms
+ ✓ portal.test.ts > portal on the real broker > P09 confirm lost: the automatic resend is a duplicate, skipped everywhere 12809ms
+ ✓ portal.test.ts > portal on the real broker > P08 the portal and the labs never see each other 3997ms
+ ✓ portal.test.ts > portal on the real broker > serves the office views, and refuses foreign origins like the rest of the API 2486ms
+ ✓ mq.test.ts > MQ lab on the real broker > T01 one valid enrollment: event, confirm, fee and ACK 596ms
+T02 result {"workers":{"finance-worker-1":33,"finance-worker-2":33,"finance-worker-3":34},"firstConfirmedAt":"2026-11-29T13:58:01.787Z","lastCommitAt":"2026-11-29T13:58:12.176Z","startToLastCommitMs":10408,"firstConfirmToLastCommitMs":10389,"throughputPerSecond":9.607993850883936,"latencyP50Ms":5210,"latencyP95Ms":9799}
+ ✓ mq.test.ts > MQ lab on the real broker > T02 100 events, 3 workers, prefetch 1, delay 300 ms 10927ms
+ ✓ mq.test.ts > MQ lab on the real broker > T03 a paused worker drains, then receives nothing while the others continue 6216ms
+ ✓ mq.test.ts > MQ lab on the real broker > T04 + T05 all workers paused: real backlog and no outcomes; resume drains it 5069ms
+ ✓ mq.test.ts > MQ lab on the real broker > reports queue depth that agrees with an AMQP passive declare during a run 9092ms
+ ✓ mq.test.ts > MQ lab on the real broker > repeating start returns the run and publishes nothing new 857ms
+ ✓ mq.test.ts > MQ lab on the real broker > rejects a second active run, reuses clientRequestId, and cancels 5003ms
+ ✓ mq.test.ts > MQ lab on the real broker > validates input at the API boundary 25ms
+ ✓ sso.test.ts > single sign-on with the real Keycloak > S01 every endpoint refuses a request without a token 104ms
+ ✓ sso.test.ts > single sign-on with the real Keycloak > S02 a token works only in its own portal and only with the role 431ms
+ ✓ sso.test.ts > single sign-on with the real Keycloak > S03 a student cannot read or change another student's data 8ms
+ ✓ sso.test.ts > single sign-on with the real Keycloak > S04 forged, foreign and expired tokens are refused 7726ms
+ ✓ sso.test.ts > single sign-on with the real Keycloak > S05 a student cannot give themself another student ID 112ms
+ ✓ sso.test.ts > single sign-on with the real Keycloak > S06 signing out ends the shared session; access tokens live two minutes at most 119ms
+ ✓ sso.test.ts > single sign-on with the real Keycloak > S07 SSO down: signed-in people and events continue; without keys nobody gets in 13652ms
+ ✓ sso.test.ts > single sign-on with the real Keycloak > S08 one sign-in opens every portal; PKCE and redirect address are enforced 1415ms
+ ✓ pubsub.test.ts > Pub/Sub lab on the real broker > T06 one event reaches three subscribers with the same event ID 1928ms
+T07 result {"analytics":100,"finance":100,"notification":100,"firstConfirmedAt":"2026-11-29T13:59:17.337Z","lastCommitAt":"2026-11-29T13:59:17.750Z","startToLastCommitMs":431,"firstConfirmToLastCommitMs":413,"throughputPerSecond":696.0556844547564,"latencyP50Ms":210,"latencyP95Ms":409}
+ ✓ pubsub.test.ts > Pub/Sub lab on the real broker > T07 100 events: 100 unique per subscriber, 300 outcomes, correct records 2867ms
+ ✓ pubsub.test.ts > Pub/Sub lab on the real broker > T09 Notification paused: others finish, backlog of 10, resume completes 2543ms
+ ✓ pubsub.test.ts > Pub/Sub lab on the real broker > T09 Notification container stopped and started: same recovery 4526ms
+T08 publisher before {"bundleSha256":"cc9f1e8efd801f3f33e907fd89e0ac9012594a120d3eb3be021b541f16afb1bd","containerId":"ef41a51f8eb53bed1449c797af45c0420b4ab443f48e050a90298b9ec5a700e6","startedAt":"2026-11-29T13:57:34.451012493Z","sourceSha256":"b89c033a9324fde22a825598200bb7342014da75d1879354423437ccde601ef1"}
+T08 publisher after  {"bundleSha256":"cc9f1e8efd801f3f33e907fd89e0ac9012594a120d3eb3be021b541f16afb1bd","containerId":"ef41a51f8eb53bed1449c797af45c0420b4ab443f48e050a90298b9ec5a700e6","startedAt":"2026-11-29T13:57:34.451012493Z","sourceSha256":"b89c033a9324fde22a825598200bb7342014da75d1879354423437ccde601ef1"}
+T08 outcomes {"analytics":100,"finance":100,"lms":100,"notification":100}
+ ✓ lms.test.ts > T08 LMS is added without changing the publisher > gives 400 outcomes for new events and leaves the publisher and old runs unchanged 7425ms
+ ✓ lms.test.ts > T08 LMS is added without changing the publisher > keeps the LMS subscription while it is stopped, so a new run waits for it 2590ms
+batch 1000 mq {"firstConfirmedAt":"2026-11-29T13:59:45.344Z","lastCommitAt":"2026-11-29T13:59:47.720Z","startToLastCommitMs":2438,"firstConfirmToLastCommitMs":2376,"throughputPerSecond":410.17227235438884,"latencyP50Ms":1234,"latencyP95Ms":2258,"startMs":63,"probes":28,"slowestMs":10}
+ ✓ batch.test.ts > batch of 1000 > MQ: 1000 confirmed, 1000 unique fees 3213ms
+batch 1000 pubsub {"firstConfirmedAt":"2026-11-29T13:59:48.557Z","lastCommitAt":"2026-11-29T13:59:51.884Z","startToLastCommitMs":3379,"firstConfirmToLastCommitMs":3327,"throughputPerSecond":887.8366380585973,"latencyP50Ms":1236,"latencyP95Ms":3126,"startMs":67,"probes":35,"slowestMs":39}
+ ✓ batch.test.ts > batch of 1000 > Pub/Sub: 1000 unique per subscriber, 3000 outcomes 4355ms
+ ✓ foundation.test.ts > M1 foundation on the real broker > declares exactly the base topology, without LMS 44ms
+ ✓ foundation.test.ts > M1 foundation on the real broker > can be rerun without changing the topology 1209ms
+shared WAL reports [{"workerId":"w1","committed":67,"duplicates":133,"mode":"wal","integrity":"ok","effects":200},{"workerId":"w2","committed":67,"duplicates":133,"mode":"wal","integrity":"ok","effects":200},{"workerId":"w3","committed":66,"duplicates":134,"mode":"wal","integrity":"ok","effects":200}]
+ ✓ foundation.test.ts > M1 foundation on the real broker > lets three containers share one WAL database with one effect per event 5850ms
+ ✓ dashboard.test.ts > dashboard hosting and event search > serves the app for its own routes only, with a strict script policy 45ms
+ ✓ dashboard.test.ts > dashboard hosting and event search > refuses foreign hosts and cross-site requests, including state changes 17ms
+ ✓ dashboard.test.ts > dashboard hosting and event search > pages and filters events on the server 256ms
+
+ Test Files  9 passed (9)
+      Tests  51 passed (51)
+   Start at  20:54:25
+   Duration  340.22s (tests 100%)
+

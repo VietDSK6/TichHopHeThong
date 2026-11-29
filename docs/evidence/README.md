@@ -6,6 +6,9 @@ Ngày 2026-11-24. Máy: Apple M1 Pro, OrbStack (Docker 29.8.2), RabbitMQ 4.3.8, 
 |---|---|---|
 | T08 (`results/T08-lms-proof.json`), T14 (`results/T14-*`), `results/integration.txt` (51 test) | `521a36e` | sạch |
 | T15 và ảnh `images/` | `c6e9c33` | sạch lúc bắt đầu |
+| `results/integration-2026-11-29.txt` (51 test, chạy lại) | `918258c` | sạch |
+
+Chạy lại ngày 29/11/2026 ở `918258c` (thêm tự khởi động lại cho RabbitMQ và Keycloak, lệnh `pnpm demo ready`): 51/51 đạt. Số đo trong từng test thay đổi theo lần chạy, ví dụ T13d lần này 37 confirmed và 3 unknown (cả 3 đã đến nơi); các bảng dưới đây là lần chạy ở `521a36e`.
 
 Từ `c6e9c33` đến `521a36e`, mã chỉ đổi `apps/dashboard/src/utils/auth.ts` (tab nhân đôi); còn lại là một dòng ADR 0006 và ảnh. T15 và ảnh không lặp lại sau thay đổi đó. Sau `521a36e` chỉ bỏ vài dòng chữ trên giao diện; `sso-home.png`, `sso-login.png`, `portal-register.png` được chụp lại sau đó. `comparison.png` lấy từ lần benchmark ở `c6e9c33` (30,96 / 10,54 s), nên lệch nhẹ so với T14 dưới đây.
 
