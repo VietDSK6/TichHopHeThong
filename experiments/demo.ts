@@ -1,5 +1,6 @@
 /**
  * Demo CLI over the public API. Examples:
+ *   pnpm demo ready                 # wait until every publisher and consumer is connected
  *   pnpm demo status mq
  *   pnpm demo run mq 100 300        # 100 events, 300 ms delay, follow until finished
  *   pnpm demo pause mq finance-worker-2
@@ -9,7 +10,7 @@
  *   pnpm demo lms:remove --yes      # rehearsal reset: delete the LMS queue and its messages
  */
 import { setTimeout as sleep } from 'node:timers/promises';
-import { call } from './api.ts';
+import { call, request } from './api.ts';
 
 const [command, ...args] = process.argv.slice(2);
 
@@ -49,7 +50,48 @@ async function follow(runId: string): Promise<void> {
   }
 }
 
+/** Containers report healthy before they reconnect to the broker; a run started then is refused. */
+async function ready(): Promise<void> {
+  const deadline = Date.now() + 180_000;
+  let last = '';
+  for (;;) {
+    let missing: string[] = [];
+    try {
+      const health = (await (await request('GET', '/health')).json()) as {
+        academic: { publisherReady: Record<string, boolean> } | null;
+      };
+      missing = Object.entries(health.academic?.publisherReady ?? { academic: false })
+        .filter(([, ok]) => !ok)
+        .map(([lab]) => `publisher ${lab}`);
+      for (const lab of ['mq', 'pubsub', 'campus']) {
+        const { items } = await call<{
+          items: { id: string; optional: boolean; status: { state: string } | null }[];
+        }>('GET', `/labs/${lab}/services`);
+        // An optional service (the Pub/Sub lab's LMS) is normally not running.
+        for (const s of items) {
+          const state = s.status?.state ?? 'unreachable';
+          if (state !== 'consuming' && !s.optional) missing.push(`${s.id} (${state})`);
+        }
+      }
+    } catch (error) {
+      missing = [`API: ${error instanceof Error ? error.message.slice(0, 80) : String(error)}`];
+    }
+    if (missing.length === 0) {
+      console.log('READY: every publisher and consumer is connected');
+      return;
+    }
+    const now = `waiting for ${missing.join(', ')}`;
+    if (now !== last) console.log(now);
+    last = now;
+    if (Date.now() > deadline) throw new Error('Not ready after 3 minutes: see the list above');
+    await sleep(2_000);
+  }
+}
+
 switch (command) {
+  case 'ready':
+    await ready();
+    break;
   case 'status': {
     const lab = args[0] ?? 'mq';
     console.dir(await call('GET', `/labs/${lab}/topology`), { depth: null });
@@ -114,7 +156,7 @@ switch (command) {
   }
   default:
     console.log(
-      'Commands: status <lab> | run <lab> <count> <delayMs> | pause|resume <lab> <service> | show|retry <runId> | lms:remove --yes',
+      'Commands: ready | status <lab> | run <lab> <count> <delayMs> | pause|resume <lab> <service> | show|retry <runId> | lms:remove --yes',
     );
     process.exitCode = 1;
 }

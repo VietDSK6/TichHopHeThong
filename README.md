@@ -5,14 +5,7 @@ Bài tập lớn môn Nhập môn Tích hợp hệ thống, PTIT — Chủ đề
 ## Mục tiêu
 Xây dựng một web playground sử dụng RabbitMQ thật để minh họa hai kịch bản độc lập: nhiều Finance Worker cạnh tranh trên một queue, và nhiều ứng dụng nhận bản sao sự kiện `student.enrolled` qua Pub/Sub. Dashboard quan sát dữ liệu thực, không giả lập kết quả tích hợp bằng frontend.
 
-## Cách sử dụng bộ tài liệu
-1. Tạo repository mới `campusflow` (hoặc dùng repo hiện tại nếu đã có).
-2. Chép `CLAUDE.md`, thư mục `docs/` và `INIT-PROMPT.md` vào root. README này là brief khởi tạo; nếu repo đã có README, giữ nguyên và lưu brief dưới tên khác.
-3. Mở Claude Code tại root repository, bật Plan Mode, gửi nội dung `INIT-PROMPT.md`.
-4. Review plan trước khi cho phép triển khai. Ưu tiên hoàn thành core integration trước dashboard.
-5. Chạy từng phase, yêu cầu test và review kết quả trước khi sang phase tiếp theo.
-
-## Reading order
+## Tài liệu
 | File | Nội dung |
 |---|---|
 | `docs/00-ASSIGNMENT.md` | Đề bài, rubric, ma trận truy vết |
@@ -38,17 +31,20 @@ TypeScript monorepo, React (UmiJS Max + Ant Design 5), Express, RabbitMQ/amqplib
 Các yêu cầu chính thức nằm trong 00-ASSIGNMENT; mọi số lượng test, UI, công nghệ cụ thể và kế hoạch khác là đề xuất thiết kế của nhóm, không phải yêu cầu bổ sung của giảng viên.
 
 ## Trạng thái hiện thực
-Đã có: nền tảng (Phase 1), MQ Lab (Phase 2, T01–T05), Pub/Sub Lab và LMS (Phase 3, T06–T09), kiểm thử độ tin cậy T10–T13, SSE, export, dashboard, trang so sánh và benchmark T14 (Phase 5). Phase 6: đã thử clone sạch trên một máy; cổng nghiệp vụ (ADR 0005, P01–P09), SSO cho mọi cổng (ADR 0006, S01–S08); minh chứng ở `docs/evidence/README.md`, kịch bản ở `docs/12-DEMO-SCRIPT.md`, đọc code ở `docs/13-CODE-WALKTHROUGH.md`. Còn lại: báo cáo, slide, thử máy thứ hai. Các quyết định thiết kế: `docs/decisions/`.
+Đã có: nền tảng (Phase 1), MQ Lab (Phase 2, T01–T05), Pub/Sub Lab và LMS (Phase 3, T06–T09), kiểm thử độ tin cậy T10–T13, SSE, export, dashboard, trang so sánh và benchmark T14 (Phase 5). Phase 6: đã thử clone sạch trên một máy; cổng nghiệp vụ (ADR 0005, P01–P09), SSO cho mọi cổng (ADR 0006, S01–S08); minh chứng ở `docs/evidence/README.md`, kịch bản ở `docs/12-DEMO-SCRIPT.md`, đọc code ở `docs/13-CODE-WALKTHROUGH.md`. Đã chạy thử trên máy thứ hai (nhóm xác nhận). Các quyết định thiết kế: `docs/decisions/`.
 
 ## Cài đặt và chạy
-Yêu cầu: Docker (OrbStack hoặc Docker Desktop), Node 24.15+ (< 25), pnpm 10.28.2.
+Yêu cầu: Docker (OrbStack hoặc Docker Desktop), Node 24.15+ (< 25), pnpm 10.28.2. Dùng nvm hoặc fnm thì chạy `nvm use` / `fnm use` trong thư mục dự án để lấy đúng bản ghi trong `.nvmrc`.
 
 ```sh
 cp .env.example .env            # đổi mật khẩu; .env không được commit
 pnpm install --frozen-lockfile
-docker compose up --build -d    # toàn bộ stack, trừ LMS của Pub/Sub Lab
+COMMIT_SHA=$(git rev-parse HEAD) docker compose up --build -d   # toàn bộ stack, trừ LMS của Pub/Sub Lab
 curl http://127.0.0.1:3000/api/v1/health
+pnpm demo ready                 # chờ mọi dịch vụ nối xong RabbitMQ (vài giây sau khi "healthy")
 ```
+Trên Windows (CMD): thay `cp` bằng `copy` và bỏ phần `COMMIT_SHA=...`; nó chỉ để ghi mã commit vào file xuất.
+
 Mở **http://127.0.0.1:3000** để chọn cổng. Một tài khoản dùng cho mọi cổng (SSO, ADR 0006); mật khẩu là `SSO_DEMO_PASSWORD` trong `.env`.
 
 | Cổng | Địa chỉ | Tài khoản demo |
@@ -63,7 +59,7 @@ Nâng cấp từ bản trước: chép các biến từ dòng "One SSO" trong `.
 
 Khẩn cấp khi Keycloak không chạy được: cùng lệnh `compose.no-sso.yaml` ở trên mở **riêng phòng lab** không cần đăng nhập.
 
-`compose.yaml` đặt sẵn tên project `campusflow`. Nếu máy đã chạy một bản khác, đổi ba cổng trong `.env` và đặt `export COMPOSE_PROJECT_NAME=campusflow-2` trước mọi lệnh, nếu không hai bản sẽ dùng chung container và dữ liệu.
+`compose.yaml` đặt sẵn tên project `campusflow`. Nếu máy đã chạy một bản khác, đổi cả bảy cổng (`*_PORT`) trong `.env` và đặt `export COMPOSE_PROJECT_NAME=campusflow-2` trước mọi lệnh, nếu không hai bản sẽ dùng chung container và dữ liệu.
 
 Dữ liệu sinh viên/học phần giả lập (250 sinh viên, 12 học phần) được Academic tự seed khi khởi động, không cần lệnh riêng. RabbitMQ Management: http://127.0.0.1:15672 (tài khoản trong `.env`).
 
@@ -112,8 +108,15 @@ Kết quả ghi vào `evidence/benchmark-<thời điểm>/` (`summary.json`, `ru
 Broker ngừng giữa chừng: publication được ghi `failed` hoặc `unknown`, không báo thành công giả. Sau khi broker hoạt động lại, gửi lại với cùng event ID:
 ```sh
 pnpm demo retry <runId>
-curl -OJ "http://127.0.0.1:3000/api/v1/runs/<runId>/export?format=json"   # hoặc format=csv
-curl -N "http://127.0.0.1:3000/api/v1/runs/<runId>/stream"                # SSE
+```
+Xuất nhật ký: nút **Xuất** ở trang lab (JSON hoặc CSV). Bằng lệnh thì cần token, vì mọi API đều kiểm đăng nhập; token sống 2 phút:
+```sh
+set -a; . ./.env; set +a
+TOKEN=$(curl -s "http://127.0.0.1:$SSO_PORT/realms/campusflow/protocol/openid-connect/token" \
+  -d grant_type=client_credentials -d client_id=campusflow-cli -d client_secret="$SSO_CLI_SECRET" \
+  | node -pe 'JSON.parse(require("fs").readFileSync(0)).access_token')
+curl -OJ -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$API_PORT/api/v1/runs/<runId>/export?format=json"   # hoặc csv
+curl -N -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$API_PORT/api/v1/runs/<runId>/stream"                # SSE
 ```
 
 ## Kiểm thử

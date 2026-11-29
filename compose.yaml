@@ -65,6 +65,8 @@ x-finance-campus-env: &finance-campus-env
 services:
   rabbitmq:
     image: rabbitmq:4.3.8-management
+    # Back after a reboot like every service; `docker compose stop` still keeps it stopped.
+    restart: unless-stopped
     # The data directory is keyed by node name; a stable hostname keeps it across recreation.
     hostname: rabbitmq
     environment:
@@ -87,6 +89,7 @@ services:
   # production setup. No volume: recreating the container imports realm.json again.
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
+    restart: unless-stopped
     command: [start-dev, --import-realm]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin

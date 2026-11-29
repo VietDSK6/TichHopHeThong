@@ -57,6 +57,14 @@ SSO lo **ai là ai**; RabbitMQ lo **hệ thống nào biết chuyện gì**. Hai
 ## Câu hỏi dễ gặp
 | Hỏi | Đáp ngắn |
 |---|---|
+| "Direct" trong slide có phải direct exchange? | Không. Slide (Tiết 5, tr. 20): gửi thẳng, không có nơi lưu. Direct exchange là cách định tuyến của RabbitMQ, vẫn qua queue |
+| MQ Lab có phải Point-to-Point? | Không theo nghĩa của slide (kết nối trực tiếp giữa hai ứng dụng). Academic chỉ nối tới broker; nhiều worker chia nhau một queue (competing consumers) |
+| Queue là FIFO, sao kết quả không theo thứ tự? | Giao theo thứ tự vào queue, nhưng ba worker xử lý song song và message có thể được giao lại, nên thứ tự **hoàn tất** không được bảo đảm |
+| Slide vẽ Topic, sao dùng fanout? | Mọi subscriber đều cần cùng một loại sự kiện. Topic exchange chỉ cần khi phải lọc theo loại; đổi sang topic không đổi nguyên lý |
+| Có phải fire-and-forget? | Không. Publisher chờ confirm của broker và consumer ACK tay. Academic không chờ kết quả nghiệp vụ |
+| Ba worker chung một database, có phải Shared Database? | Đó là ba tiến trình của **cùng một ứng dụng** Finance. Giữa các ứng dụng thì mỗi bên một database |
+| RabbitMQ chết thì sao? | Đó là điểm lỗi đơn. Lab báo `failed`/`unknown`; cổng giữ đăng ký và tự gửi lại. Thật thì cần cụm nhiều node |
+| Sao không kiểm tra công nợ trước khi đăng ký? | Việc cần câu trả lời ngay thì hợp request/response. Ở đây chỉ lan truyền việc **đã xảy ra** |
 | Vì sao ACK sau commit? | ACK trước mà worker chết thì mất việc. ACK sau thì nhiều nhất là giao lại, và idempotency xử lý |
 | Có phải exactly-once? | Không. Giao ít nhất một lần khi broker và volume còn; kết quả không trùng nhờ idempotency |
 | `unknown` khác `failed`? | `failed`: chắc chắn chưa được nhận. `unknown`: đã gửi nhưng không có câu trả lời. T13d cho thấy thông điệp vẫn có thể đến |

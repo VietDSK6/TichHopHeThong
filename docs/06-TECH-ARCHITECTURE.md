@@ -3,9 +3,9 @@
 ## Stack / constraints
 > SSO (ADR 0006): Keycloak (8088) cho bốn origin: lab 3000 (demo-api), sinh viên 3001, tài chính 3002, đào tạo 3003 (portal-api). Không liên quan tới AMQP.
 >
-> As implemented: UmiJS Max + antd 5 for the dashboard (ADR 0003), `node:sqlite` and esbuild bundles (ADR 0001), Academic as its own process, demo-api serving the dashboard, packages `event-contracts`, `rabbitmq-client`, `service-kit`. The text below is the original proposal.
+> As implemented: UmiJS Max + antd 5 for the dashboard (ADR 0003), `node:sqlite` and esbuild bundles (ADR 0001), Academic as its own process, demo-api serving the dashboard, packages `event-contracts`, `rabbitmq-client`, `service-kit`. The sections below describe the design; where they differ from an ADR, the ADR is authoritative.
 
-React + Vite + TS, Tailwind/shadcn UI, React Flow (optional), Express, amqplib, SQLite driver compatible with chosen Node LTS/container, Zod, SSE, Vitest, Docker Compose, pnpm workspaces. Pin versions after verifying compatibility and commit lockfile. Use current repo conventions if present. No unnecessary microservice framework. Local only.
+UmiJS Max + antd 5 + ApexCharts, Express 5, amqplib, `node:sqlite` on named volumes, Zod 4, SSE, Keycloak, Vitest, Docker Compose, pnpm workspaces; Node 24, TypeScript 6. Pin versions after verifying compatibility and commit lockfile. Use current repo conventions if present. No unnecessary microservice framework. Local only.
 
 ## Topology
 ```mermaid
@@ -39,6 +39,104 @@ flowchart LR
   L -. logs .-> API
 ```
 API is control/observability plane, not the business message router. Academic may be a module within API for minimal implementation, but remains a distinct logical producer with owned DB. Consumers must be separate running processes. Monitoring never determines RabbitMQ routing. Each subscriber commits into its own DB.
+
+## Sequences
+### Normal flow of one event (MQ lab)
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as Academic
+  participant B as RabbitMQ
+  participant W as Finance Worker
+  participant D as DB Finance
+  Note over A: lưu đăng ký + sự kiện<br/>(một transaction)
+  A->>B: publish
+  B-->>A: publisher confirm
+  B->>W: deliver (prefetch 1)
+  Note over W: kiểm tra<br/>hợp đồng
+  W->>D: ghi học phí +<br/>processed_events
+  D-->>W: COMMIT
+  W->>B: basic.ack (ACK_SENT)
+  Note over B: xóa message khỏi queue
+```
+### Worker killed after commit, before ACK (T12)
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as RabbitMQ
+  participant W2 as Worker 2
+  participant D as DB Finance
+  participant W1 as Worker 1
+  B->>W2: deliver (event E)
+  W2->>D: COMMIT học phí của E
+  Note over W2: bị kill trước khi ACK
+  Note over B: kết nối mất, đưa E về queue
+  B->>W1: deliver lại E (redelivered)
+  W1->>D: đã xử lý E chưa?
+  D-->>W1: rồi
+  Note over W1: DUPLICATE_SKIPPED
+  W1->>B: basic.ack
+  Note over D: vẫn chỉ một học phí
+```
+### Adding LMS without changing the publisher (T08)
+```mermaid
+sequenceDiagram
+  autonumber
+  participant A as Academic (không đổi)
+  participant X as academic.events
+  participant Q as 3 queue hiện có
+  participant L as LMS (mới)
+  A->>X: lượt 1: 100 sự kiện
+  X->>Q: 100 bản sao mỗi queue
+  Note over Q: 300 kết quả
+  L->>X: tự khai báo lms.events và bind
+  A->>X: lượt 2: 100 sự kiện mới
+  X->>Q: 100 bản sao mỗi queue
+  X->>L: 100 bản sao vào lms.events
+  Note over Q,L: 400 kết quả, lượt 1 vẫn 300
+```
+### Portal enrollment while the broker is down (P04)
+```mermaid
+sequenceDiagram
+  autonumber
+  actor S as Sinh viên
+  participant A as Academic
+  participant B as RabbitMQ
+  participant C as 4 ứng dụng
+  Note over B: broker đang dừng
+  S->>A: đăng ký môn
+  Note over A: lưu đăng ký + ý định phát
+  A-->>S: đã đăng ký, "Chờ gửi"
+  A--xB: gửi không được
+  Note over B: broker hoạt động lại
+  A->>B: relay gửi lại, cùng event ID
+  B-->>A: confirm
+  B->>C: bản sao tới 4 queue
+  Note over C: processOnce, ACK
+  A-->>S: lần đọc sau: "Xong"
+```
+### One sign-in for two portals (S08)
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Người dùng
+  participant F as Cổng Tài chính
+  participant K as Keycloak
+  participant T as Cổng Đào tạo
+  participant P as API của cổng
+  U->>F: mở cổng
+  F->>K: đăng nhập<br/>(code + PKCE)
+  U->>K: tài khoản, mật khẩu
+  K-->>F: code
+  F->>K: đổi code lấy token<br/>(code_verifier)
+  K-->>F: access token (2 phút)
+  F->>P: gọi API kèm token
+  Note over P: kiểm chữ ký, hạn,<br/>cổng và vai
+  P-->>F: dữ liệu
+  U->>T: chuyển cổng
+  T->>K: đăng nhập
+  K-->>T: code ngay,<br/>không hỏi mật khẩu
+```
 
 ## RabbitMQ definitions
 | Lab | vhost | exchange | type | binding | queue |

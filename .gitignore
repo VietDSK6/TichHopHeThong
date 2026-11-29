@@ -12,3 +12,6 @@ coverage/
 .umi/
 .umi-production/
 .umi-test/
+
+# Submission files with names and student IDs: shared with the lecturer, not on GitHub.
+/report/
