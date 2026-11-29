@@ -14,6 +14,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { exclusionReason, summarize, type BenchmarkRun } from './benchmark-stats.ts';
 import { call, request } from './api.ts';
+import { sourceVersion } from './source-version.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const WORKERS = ['finance-worker-1', 'finance-worker-2', 'finance-worker-3'];
@@ -188,8 +189,7 @@ const groups = summarize(runs);
 const environment = {
   startedAt,
   finishedAt: new Date().toISOString(),
-  commit: await command('git', 'rev-parse', 'HEAD'),
-  workingTreeClean: (await command('git', 'status', '--porcelain')) === '',
+  ...(await sourceVersion(ROOT)),
   host: `${platform()} ${arch()}, ${cpus()[0]?.model ?? 'unknown CPU'}, ${cpus().length} logical CPUs, ${Math.round(totalmem() / 2 ** 30)} GiB`,
   docker: await command('docker', 'info', '--format', '{{.ServerVersion}}, {{.NCPU}} CPUs'),
   broker: await command('docker', 'compose', 'images', 'rabbitmq', '--format', 'json').then(

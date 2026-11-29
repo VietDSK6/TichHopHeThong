@@ -11,6 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { publisherFingerprint } from './publisher-fingerprint.ts';
 import { call } from './api.ts';
+import { sourceVersion } from './source-version.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const count = Number(process.argv[2] ?? 100);
@@ -88,9 +89,7 @@ const recordedAt = new Date().toISOString();
 const file = join(directory, `${recordedAt.replaceAll(':', '-')}.json`);
 const evidence = {
   recordedAt,
-  commit: (await exec('git', ['rev-parse', 'HEAD'], { cwd: ROOT })).stdout.trim(),
-  workingTreeClean:
-    (await exec('git', ['status', '--porcelain'], { cwd: ROOT })).stdout.trim() === '',
+  ...(await sourceVersion(ROOT)),
   count,
   bindingsBefore,
   bindingsAfter,

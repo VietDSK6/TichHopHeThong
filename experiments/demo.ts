@@ -55,7 +55,7 @@ async function ready(): Promise<void> {
   const deadline = Date.now() + 180_000;
   let last = '';
   for (;;) {
-    let missing: string[] = [];
+    let missing: string[];
     try {
       const health = (await (await request('GET', '/health')).json()) as {
         academic: { publisherReady: Record<string, boolean> } | null;
